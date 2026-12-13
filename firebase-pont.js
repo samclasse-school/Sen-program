@@ -188,13 +188,24 @@
     });
   }
 
+  // Retrouve l'entreprise existante : d'abord membres, puis admins (compte planificateur).
   var ready = session.then(function (u) {
     return db.doc('membres/' + u.uid).get().then(function (s) {
       if (s.exists && s.data().entrepriseId) {
         window.EID = s.data().entrepriseId;
         return lireCode(u);
       }
-      return choixEntreprise(u).then(function () { return lireCode(u); });
+      return db.doc('admins/' + u.uid).get().then(function (a) {
+        if (a.exists && a.data().entrepriseId) {
+          window.EID = a.data().entrepriseId;
+          return db.doc('membres/' + u.uid).set({
+            entrepriseId: window.EID, prenom: '', nom: '', tel: '',
+            fonction: 'Planificateur', canal: 'wa', ts: Date.now()
+          }).then(function () { return lireCode(u); })
+            .catch(function () { return choixEntreprise(u).then(function () { return lireCode(u); }); });
+        }
+        return choixEntreprise(u).then(function () { return lireCode(u); });
+      });
     });
   });
 
