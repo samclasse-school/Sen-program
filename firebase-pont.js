@@ -39,7 +39,7 @@
       if (n.length === 9) n = '221' + n;
       if (!/^221\d{9}$/.test(n)) { m.textContent = 'Numéro attendu : +221 suivi de 9 chiffres.'; return; }
       var nouveau = e.submitter && e.submitter.value === 'new';
-      var auth = firebase.auth(), mail = n + '@planning-beton.invalid';
+      var auth = firebase.auth(), mail = n + '@planning-beton.app';
       m.textContent = 'Patientez…';
       (nouveau ? auth.createUserWithEmailAndPassword(mail, f.mdp.value) : auth.signInWithEmailAndPassword(mail, f.mdp.value))
         .catch(function (err) {
