@@ -15,6 +15,7 @@
   var db = firebase.firestore();
 
   var EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var PIED='<p style="text-align:center;font-size:12px;color:var(--mu);margin-top:32px;line-height:1.6">Élaborée par Daouda Ndiaye<br><a href="mailto:Devemi40@gmail.com" style="color:var(--mu)">Devemi40@gmail.com</a></p>';
 
   function normaliserTel(v) {
     var n = v.replace(/\D/g, '').replace(/^00/, '');
@@ -41,7 +42,7 @@
       '<button value="in" class="btn" style="width:100%">🔑 Se connecter</button>' +
       '<button value="new" class="chip" style="width:100%;margin-top:8px">➕ Créer mon compte</button>' +
       '<button type="button" class="chip" id="oubli" style="width:100%;margin-top:8px">🔁 Mot de passe oublié ?</button>' +
-      '<p class="msg" role="alert"></p></form>';
+      '<p class="msg" role="alert"></p></form>' + PIED;
     document.body.appendChild(d);
     var f = d.querySelector('form'), m = d.querySelector('p');
     var voir = d.querySelector('#voir'), oubli = d.querySelector('#oubli');
@@ -98,7 +99,7 @@
         '<button class="btn" id="cr" style="width:100%;margin-bottom:8px">🏢 Créer mon entreprise</button>' +
         '<button class="chip" id="jo" style="width:100%">🔗 Rejoindre une entreprise</button>' +
         '<div id="zone" style="margin-top:12px"></div>' +
-        '<p class="msg" id="m" role="alert"></p></div>';
+        '<p class="msg" id="m" role="alert"></p></div>' + PIED;
       document.body.appendChild(d);
       var z = d.querySelector('#zone'), m = d.querySelector('#m');
 
@@ -123,7 +124,7 @@
           m.textContent = 'Création…';
           // Les écritures sont enchaînées : chaque règle vérifie le document écrit juste avant.
           ref.set({ nom: f.entreprise.value.trim(), proprietaire: u.uid, ts: Date.now() })
-            .then(function () { return db.doc('admins/' + u.uid).set({ role: 'planificateur', entrepriseId: eid }); })
+            .then(function () { return db.doc('admins/' + u.uid).set({ role: 'planificateur', entrepriseId: eid, codeInvitation: code }); })
             .then(function () {
               return db.doc('membres/' + u.uid).set({
                 prenom: f.prenom.value.trim(), nom: f.nom.value.trim(), tel: tel,
@@ -180,13 +181,20 @@
   });
 
   // L'entreprise est lue dans membres ; sinon l'utilisateur choisit créer ou rejoindre.
+  function lireCode(u) {
+    return db.doc('admins/' + u.uid).get().then(function (a) {
+      if (a.exists) window.CODE_INV = a.data().codeInvitation || '';
+      return u;
+    });
+  }
+
   var ready = session.then(function (u) {
     return db.doc('membres/' + u.uid).get().then(function (s) {
       if (s.exists && s.data().entrepriseId) {
         window.EID = s.data().entrepriseId;
-        return u;
+        return lireCode(u);
       }
-      return choixEntreprise(u).then(function () { return u; });
+      return choixEntreprise(u).then(function () { return lireCode(u); });
     });
   });
 

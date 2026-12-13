@@ -6,9 +6,9 @@
 <meta name="claude:search" content="Application de planning pour une entreprise du BTP qui livre du béton avec des toupies malaxeuses. Les employés consultent les programmes du jour (heure, chantier, contact, téléphone, volume, toupie) et le dispatcher les crée. Ressemble à un tableau de dispatch de livraisons.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f4f3ef;--card:#fff;--tx:#1c1c1a;--mu:#6b6a64;--bd:#e0ded6;--ac:#e8730c;--ac2:#fff;--ok:#2e7d32;--en:#1565c0;--av:#8a6d00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--card:#262624;--tx:#f0efe9;--mu:#a5a39a;--bd:#3a3a36;--ac:#ff9040;--ac2:#1a1a18;--ok:#66bb6a;--en:#64b5f6;--av:#ffd54f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1a1a18;--card:#262624;--tx:#f0efe9;--mu:#a5a39a;--bd:#3a3a36;--ac:#ff9040;--ac2:#1a1a18;--ok:#66bb6a;--en:#64b5f6;--av:#ffd54f;color-scheme:dark}
+:root{--bg:#F2F5FA;--card:#fff;--tx:#1c1c1a;--mu:#6b6a64;--bd:#e0ded6;--ac:#FF7900;--ac2:#fff;--ok:#159B55;--en:#1463B8;--av:#FF7900;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--card:#262624;--tx:#f0efe9;--mu:#a5a39a;--bd:#3a3a36;--ac:#FF7900;--ac2:#1a1a18;--ok:#3CC47A;--en:#5AA8F0;--av:#FFB060;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1a18;--card:#262624;--tx:#f0efe9;--mu:#a5a39a;--bd:#3a3a36;--ac:#FF7900;--ac2:#1a1a18;--ok:#3CC47A;--en:#5AA8F0;--av:#FFB060;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -66,10 +66,32 @@ form button,.btn{height:46px;border:0;border-radius:10px;background:var(--ac);co
 .sr a,.sr button{height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;text-decoration:none;display:flex;align-items:center}
 .card.pn{border-left-color:#e53935}.card.pn.rp{border-left-color:var(--en)}
 .pn .st{background:#e53935;color:#fff}.pn.rp .st{background:var(--en);color:var(--ac2)}
-.plo{display:none}.pl .plo{display:block}.pl .f:has(#rfn),.pl .f:has(#req),.pl .f:has(#rcn){display:none}</style>
+.plo{display:none}.pl .plo{display:block}.pl .f:has(#rfn),.pl .f:has(#req),.pl .f:has(#rcn){display:none}:root{--nv:#08264B}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--nv:#E6EDF7}}
+:root[data-theme="dark"]{--nv:#E6EDF7}
+h1{color:var(--nv);font-weight:800}
+.card{border-radius:12px;box-shadow:0 1px 3px rgba(8,38,75,.08)}
+details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
+.sum{gap:10px}
+.sum div{border-top:4px solid var(--ac);box-shadow:0 1px 3px rgba(8,38,75,.08);border-radius:12px;padding:10px 12px}
+.sum div:nth-child(2){border-top-color:var(--en)}
+.sum div:nth-child(3){border-top-color:var(--ok)}
+.sum div:nth-child(4){border-top-color:#E52332}
+.sum b{font-size:26px;font-weight:800;color:var(--nv)}
+.card.annule{border-left-color:#E52332}
+.annule .st,.pn .st{background:#E52332;color:#fff}
+.card.mine{box-shadow:0 0 0 2px var(--ac),0 1px 3px rgba(8,38,75,.08)}
+.chip.on,.nav .today{background:var(--ac);color:#fff;border-color:var(--ac)}
+.act a.p,form button,.btn{background:var(--ac);color:#fff}
+.chip{color:var(--nv);font-weight:600;border-radius:99px;box-shadow:0 1px 2px rgba(8,38,75,.08)}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac);box-shadow:0 2px 6px rgba(255,121,0,.35)}
+.chips{padding:4px 2px}
+.pied{text-align:center;font-size:12px;color:var(--mu);margin:32px 0 12px;line-height:1.6}
+.pied a{color:var(--mu)}
+</style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#e8730c">
+<meta name="theme-color" content="#08264B">
 </head>
 <body>
 <main>
@@ -86,6 +108,7 @@ form button,.btn{height:46px;border:0;border-radius:10px;background:var(--ac);co
 <div><label>Nom</label><input name="nom" required></div>
 <div class="f"><label>Téléphone (indicatif +221 obligatoire)</label><input name="tel" type="tel" required value="+221 " placeholder="+221 77 123 45 67"></div>
 <div class="f plo"><label>Ma fonction</label><div class="row">Planificateur</div></div>
+<div class="f plo"><label>Code d’invitation (à donner au personnel)</label><div class="row" id="cinv" style="font-size:20px;font-weight:700;letter-spacing:2px;word-break:break-all"></div></div>
 <div class="f"><label>Ma fonction</label><div id="rfn" class="eqs big"></div>
 <button type="button" class="chip" id="afb" style="margin-top:8px">➕ Ajouter une fonction</button>
 <div id="afp" hidden style="margin-top:8px">
@@ -163,6 +186,7 @@ form button,.btn{height:46px;border:0;border-radius:10px;background:var(--ac);co
 <div id="list"></div>
 </div>
 <div class="msg" id="msg"></div>
+<footer class="pied">Élaborée par Daouda Ndiaye<br><a href="mailto:Devemi40@gmail.com">Devemi40@gmail.com</a></footer>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -208,7 +232,7 @@ return t+'\nDétail : '+APP+'#'+EQS[n]}
 function send(n){var t=msg(n);
 function cp(){if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){say('Message copié : collez-le dans WhatsApp ou SMS.')},function(){say('Copie impossible.')})}
 if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')cp()});else cp()}
-function renderPers(){var box=$('pers'),l=$('persl');if(!box||!l)return;$('rf').classList.toggle('pl',!!canEdit);box.hidden=!canEdit;if(!canEdit)return;l.textContent='';if(!mem.length){l.textContent='Aucun membre.';return}mem.forEach(function(m){var c=el('div','card'),t=el('div','cl',(m.prenom||'')+' '+(m.nom||'')),r=el('div','row',(m.fonction||'Sans fonction')+' · '+(m.tel||''));c.appendChild(t);c.appendChild(r);l.appendChild(c)})}
+function renderPers(){var box=$('pers'),l=$('persl');if(!box||!l)return;$('rf').classList.toggle('pl',!!canEdit);var ci=$('cinv');if(ci)ci.textContent=window.CODE_INV||'';box.hidden=!canEdit;if(!canEdit)return;l.textContent='';if(!mem.length){l.textContent='Aucun membre.';return}mem.forEach(function(m){var c=el('div','card'),t=el('div','cl',(m.prenom||'')+' '+(m.nom||'')),r=el('div','row',(m.fonction||'Sans fonction')+' · '+(m.tel||''));c.appendChild(t);c.appendChild(r);l.appendChild(c)})}
 function rs(){var s=$('snd');if(!s)return;s.textContent='';EQ.forEach(function(n){
 var c=raw.filter(function(i){return eqs(i).indexOf(n)>-1}).length;
 var r=el('div','sr');r.appendChild(el('span','',EI[n]+' '+n+' ('+c+')'));
