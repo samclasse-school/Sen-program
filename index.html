@@ -248,7 +248,7 @@ function mf2(i,me){if(!me)return false;
 var a=((i.assigne||i.chauffeur||'')+'').toLowerCase().trim();
 if(a){var p=(me.prenom||'').toLowerCase().trim(),n=(me.nom||'').toLowerCase().trim();return !!((p&&a.indexOf(p)>-1)||(n&&a.indexOf(n)>-1))}
 var q=eqs(i);return (me.equipes||[]).some(function(e){return q.indexOf(e)>-1})}
-function gate(){var wait=!!db&&(!ur||(!!uid&&!ld)),need=!!(db&&uid&&ld&&!me&&!skip),show=need||ed;
+function gate(){var wait=!!db&&(!ur||(!!uid&&!ld)),need=!!(db&&uid&&ld&&!me&&!skip&&!canEdit),show=need||ed;
 $('reg').hidden=!show;$('app').hidden=wait||show;$('mp').hidden=!uid||show;bkv()}
 function bkv(){$('bk').hidden=!((ed&&me)||(!ed&&(fl||vw==='sem'||$('day').value!==iso(new Date())||document.querySelector('details[open]'))))}
 function tryP(){if(!db||!uid||pu)return;pu=1;
