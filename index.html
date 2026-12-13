@@ -88,6 +88,21 @@ details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
 .chips{padding:4px 2px}
 .pied{text-align:center;font-size:12px;color:var(--mu);margin:32px 0 12px;line-height:1.6}
 .pied a{color:var(--mu)}
+main{padding-bottom:96px}
+body[data-tab="plan"] .t-msg,body[data-tab="plan"] .t-pan,body[data-tab="plan"] .t-pers,body[data-tab="plan"] .t-prof,
+body[data-tab="msg"] .t-plan,body[data-tab="msg"] .t-pan,body[data-tab="msg"] .t-pers,body[data-tab="msg"] .t-prof,
+body[data-tab="pan"] .t-plan,body[data-tab="pan"] .t-msg,body[data-tab="pan"] .t-pers,body[data-tab="pan"] .t-prof,
+body[data-tab="pers"] .t-plan,body[data-tab="pers"] .t-msg,body[data-tab="pers"] .t-pan,body[data-tab="pers"] .t-prof,
+body[data-tab="prof"] .t-plan,body[data-tab="prof"] .t-msg,body[data-tab="prof"] .t-pan,body[data-tab="prof"] .t-pers{display:none!important}
+body[data-tab="pers"] #pers{display:block!important}
+body.staff .adm-only{display:none!important}
+body.staff .t-pers-btn{display:none!important}
+#mp{display:none!important}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;background:var(--card);border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 8px rgba(8,38,75,.08)}
+#tabs button{flex:1;border:0;background:none;color:var(--mu);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:10px;cursor:pointer}
+#tabs .ic{font-size:20px;line-height:1}
+#tabs button.on{color:var(--ac)}
+#tabs button.on .ic{transform:scale(1.1)}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -99,8 +114,9 @@ details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
 <h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="44" height="44" style="border-radius:10px">Sen Program</h1>
 <div class="sub" id="sub">Chargement…</div>
 <button class="del" id="mp" hidden>👤 Mon profil</button>
-<details id="pers" hidden><summary>👥 Personnel</summary><div id="persl"></div></details>
-<div id="reg" class="card" hidden style="border-left-color:var(--ac)">
+<details id="pers" class="t-pers adm-only" hidden><summary>👥 Personnel</summary><div id="persl"></div></details>
+<div id="pv" class="card t-prof" hidden style="border-left-color:var(--ac)"><div class="cl" id="pvn"></div><div class="row" id="pvd"></div><div class="row" id="pvc"></div><div class="row" id="pvi" style="font-weight:700;color:var(--nv);margin-top:6px"></div><button class="chip" id="pve" style="margin-top:10px;width:100%">✏️ Modifier mon profil</button></div>
+<div id="reg" class="card t-prof" hidden style="border-left-color:var(--ac)">
 <div class="cl">👋 Inscription</div>
 <div class="row">Renseignez vos informations pour recevoir votre programmation par SMS ou WhatsApp.</div>
 <form id="rf">
@@ -118,20 +134,20 @@ details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
 </div></div>
 <div class="f"><label>Mon équipe / métier</label><div id="req" class="eqs big"></div></div>
 <div class="f"><label>Je veux recevoir mon programme par</label><div id="rcn" class="eqs big"></div></div>
-<div class="f"><button type="submit">Enregistrer mon profil</button></div>
+<div class="f"><button type="submit">Enregistrer mon profil</button><button type="button" class="chip" id="rannul" style="margin-top:8px;width:100%">Annuler</button></div>
 </form>
 </div>
 <div id="app">
-<div id="nt" class="card" style="display:none;border-left-color:#e53935"></div>
-<div class="chips" id="vws"><button type="button" id="vj" class="chip on">📅 Jour</button><button type="button" id="vs" class="chip">🗓️ Semaine</button></div>
-<div class="nav">
+<div id="nt" class="card t-plan" style="display:none;border-left-color:#e53935"></div>
+<div class="chips t-plan" id="vws"><button type="button" id="vj" class="chip on">📅 Jour</button><button type="button" id="vs" class="chip">🗓️ Semaine</button></div>
+<div class="nav t-plan" id="navj">
 <button id="prev" aria-label="Jour précédent">‹</button>
 <input type="date" id="day">
 <button id="next" aria-label="Jour suivant">›</button>
 <button class="today" id="today">Aujourd’hui</button>
 </div>
 <div id="adm" hidden>
-<details>
+<details id="addp" class="t-plan adm-only">
 <summary>＋ Ajouter un programme</summary>
 <form id="f">
 <div class="f"><label>Prestation</label><select name="type" id="svc"></select></div>
@@ -152,7 +168,7 @@ details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
 <div class="f"><button type="submit" id="fsb">Enregistrer</button></div>
 </form>
 </details>
-<details id="au"><summary>🎤 Message audio au personnel</summary>
+<details id="au" class="t-msg adm-only"><summary>🎤 Message audio au personnel</summary>
 <button type="button" class="btn" id="aurec" style="width:100%;margin-top:10px">🎤 Enregistrer</button>
 <audio id="auplay" controls hidden style="width:100%;margin-top:8px"></audio>
 <select id="aueq" aria-label="Destinataires" style="width:100%;height:42px;margin-top:8px"><option value="">Tout le personnel</option><option>Chauffeurs</option><option>Pompistes</option><option>Laboratoire</option><option>Mécanique</option><option>Électricité</option></select>
@@ -160,7 +176,7 @@ details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
 <button type="button" class="btn" id="ausend" hidden style="width:100%;margin-top:8px">📤 Envoyer l’audio</button>
 <div class="msg" id="aumsg">Enregistrez (1 minute maximum), écoutez, puis publiez.</div>
 </details>
-<details id="dsn">
+<details id="dsn" class="t-msg adm-only">
 <summary>📤 Envoyer la programmation aux équipes</summary>
 <div class="msg">Envoie le programme du jour affiché à chaque équipe, avec un lien direct vers sa vue.</div>
 <div id="qz" style="margin-top:10px">
@@ -172,8 +188,8 @@ details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
 <div id="snd" style="margin-top:10px"></div>
 </details>
 </div>
-<details id="auin"><summary id="auins">📻 Messages vocaux</summary><div id="aulist" style="margin-top:10px"></div></details>
-<details id="pn"><summary id="pns">🛠️ Engins en panne</summary>
+<details id="auin" class="t-msg"><summary id="auins">📻 Messages vocaux</summary><div id="aulist" style="margin-top:10px"></div></details>
+<details id="pn" class="t-pan"><summary id="pns">🛠️ Engins en panne</summary>
 <div id="pl" style="margin-top:10px"></div>
 <form id="pf">
 <div class="f"><label>Engin en panne</label><input name="engin" required placeholder="Toupie T12, pompe P3, chargeur…"></div>
@@ -181,13 +197,14 @@ details{box-shadow:0 1px 3px rgba(8,38,75,.08)}
 <div class="f"><button type="submit">Signaler la panne</button></div>
 </form>
 </details>
-<div class="chips" id="chips"></div>
-<div class="sum" id="sum"></div>
-<div id="list"></div>
+<div class="chips t-plan" id="chips"></div>
+<div class="sum t-plan" id="sum"></div>
+<div id="list" class="t-plan"></div>
 </div>
 <div class="msg" id="msg"></div>
 <footer class="pied">Élaborée par Daouda Ndiaye<br><a href="mailto:Devemi40@gmail.com">Devemi40@gmail.com</a></footer>
 </main>
+<nav id="tabs"><button type="button" data-tab="plan" class="on"><span class="ic">📅</span>Planning</button><button type="button" data-tab="pers" class="t-pers-btn"><span class="ic">👥</span>Personnel</button><button type="button" data-tab="msg"><span class="ic">📻</span>Messages</button><button type="button" data-tab="pan"><span class="ic">🛠️</span>Pannes</button><button type="button" data-tab="prof"><span class="ic">👤</span>Profil</button></nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -232,7 +249,7 @@ return t+'\nDétail : '+APP+'#'+EQS[n]}
 function send(n){var t=msg(n);
 function cp(){if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){say('Message copié : collez-le dans WhatsApp ou SMS.')},function(){say('Copie impossible.')})}
 if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')cp()});else cp()}
-function renderPers(){var box=$('pers'),l=$('persl');if(!box||!l)return;$('rf').classList.toggle('pl',!!canEdit);var ci=$('cinv');if(ci)ci.textContent=window.CODE_INV||'';box.hidden=!canEdit;if(!canEdit)return;l.textContent='';if(!mem.length){l.textContent='Aucun membre.';return}mem.forEach(function(m){var c=el('div','card'),t=el('div','cl',(m.prenom||'')+' '+(m.nom||'')),r=el('div','row',(m.fonction||'Sans fonction')+' · '+(m.tel||''));c.appendChild(t);c.appendChild(r);l.appendChild(c)})}
+function renderPers(){var box=$('pers'),l=$('persl');if(!box||!l)return;document.body.classList.toggle('staff',!canEdit);$('rf').classList.toggle('pl',!!canEdit);var ci=$('cinv');if(ci)ci.textContent=window.CODE_INV||'';box.hidden=!canEdit;if(!canEdit)return;l.textContent='';if(!mem.length){l.textContent='Aucun membre.';return}mem.forEach(function(m){var c=el('div','card'),t=el('div','cl',(m.prenom||'')+' '+(m.nom||'')),r=el('div','row',(m.fonction||'Sans fonction')+' · '+(m.tel||''));c.appendChild(t);c.appendChild(r);l.appendChild(c)})}
 function rs(){var s=$('snd');if(!s)return;s.textContent='';EQ.forEach(function(n){
 var c=raw.filter(function(i){return eqs(i).indexOf(n)>-1}).length;
 var r=el('div','sr');r.appendChild(el('span','',EI[n]+' '+n+' ('+c+')'));
@@ -275,8 +292,9 @@ function mf2(i,me){if(!me)return false;
 var a=((i.assigne||i.chauffeur||'')+'').toLowerCase().trim();
 if(a){var p=(me.prenom||'').toLowerCase().trim(),n=(me.nom||'').toLowerCase().trim();return !!((p&&a.indexOf(p)>-1)||(n&&a.indexOf(n)>-1))}
 var q=eqs(i);return (me.equipes||[]).some(function(e){return q.indexOf(e)>-1})}
+function profilVue(editing){var v=$('pv');if(!v)return;v.hidden=!!editing||!uid||!me;if(!me)return;$('pvn').textContent=(me.prenom||'')+' '+(me.nom||'');$('pvd').textContent=(me.fonction||'Sans fonction')+' · '+(me.tel||'');$('pvc').textContent=(me.canal==='sms'?'Reçoit par SMS':'Reçoit par WhatsApp')+((me.equipes&&me.equipes.length)?' · '+me.equipes.join(', '):'');$('pvi').textContent=(canEdit&&window.CODE_INV)?'Code d’invitation : '+window.CODE_INV:'';}
 function gate(){var wait=!!db&&(!ur||(!!uid&&!ld)),need=!!(db&&uid&&ld&&!me&&!skip&&!canEdit),show=need||ed;
-$('reg').hidden=!show;$('app').hidden=wait||show;$('mp').hidden=!uid||show;bkv()}
+$('reg').hidden=!show;profilVue(show);$('app').hidden=wait||show;$('mp').hidden=!uid||show;bkv()}
 function bkv(){$('bk').hidden=!((ed&&me)||(!ed&&(fl||vw==='sem'||$('day').value!==iso(new Date())||document.querySelector('details[open]'))))}
 function tryP(){if(!db||!uid||pu)return;pu=1;
 db.doc('membres/'+uid).onSnapshot(function(s){ld=true;me=s.exists?s.data():null;
@@ -383,6 +401,10 @@ $('rfn').textContent='';
 Object.keys(FI).forEach(function(n){var l=el('label');var c=document.createElement('input');c.type='radio';c.name='fn';c.value=n;c.checked=n===v;l.appendChild(c);l.appendChild(el('span','em',FI[n]));l.appendChild(el('span','',n));$('rfn').appendChild(l)})}
 bf();
 [['wa','💬','WhatsApp'],['sms','✉️','SMS']].forEach(function(o){var l=el('label');var c=document.createElement('input');c.type='radio';c.name='cn';c.value=o[0];c.checked=o[0]==='wa';l.appendChild(c);l.appendChild(el('span','em',o[1]));l.appendChild(el('span','',o[2]));$('rcn').appendChild(l)});
+document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){document.body.dataset.tab=b.dataset.tab;document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b)});if(b.dataset.tab==='pers'){$('pers').open=true}window.scrollTo(0,0)}});
+document.body.dataset.tab='plan';
+$('pve').onclick=function(){$('mp').click()};
+$('rannul').onclick=function(){ed=false;gate()};
 $('mp').onclick=function(){ed=true;if(me){var f=$('rf');f.prenom.value=me.prenom||'';f.nom.value=me.nom||'';f.tel.value=me.tel||'';[].forEach.call($('rfn').querySelectorAll('input'),function(x){x.checked=x.value===me.fonction});[].forEach.call($('rcn').querySelectorAll('input'),function(x){x.checked=x.value===(me.canal||'wa')});[].forEach.call($('req').querySelectorAll('input'),function(x){x.checked=(me.equipes||[]).indexOf(x.value)>-1})}gate()};
 $('rf').onsubmit=function(e){e.preventDefault();
 if(!db||!uid){say('Connexion requise pour s’inscrire.');return}
