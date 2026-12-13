@@ -98,10 +98,13 @@
         '<p style="color:var(--mu)">Votre compte n’est rattaché à aucune entreprise.</p>' +
         '<button class="btn" id="cr" style="width:100%;margin-bottom:8px">🏢 Créer mon entreprise</button>' +
         '<button class="chip" id="jo" style="width:100%">🔗 Rejoindre une entreprise</button>' +
+        '<p class="msg">Identifiant du compte : ' + u.uid + '</p>' +
+        '<button class="chip" id="out" style="width:100%;margin-bottom:12px">🚪 Se déconnecter</button>' +
         '<div id="zone" style="margin-top:12px"></div>' +
         '<p class="msg" id="m" role="alert"></p></div>' + PIED;
       document.body.appendChild(d);
       var z = d.querySelector('#zone'), m = d.querySelector('#m');
+      d.querySelector('#out').onclick = function () { firebase.auth().signOut().then(function () { location.reload(); }); };
 
       function fin(eid) { window.EID = eid; d.remove(); resolve(eid); }
 
