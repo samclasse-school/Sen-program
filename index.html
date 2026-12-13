@@ -66,7 +66,7 @@ form button,.btn{height:46px;border:0;border-radius:10px;background:var(--ac);co
 .sr a,.sr button{height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;text-decoration:none;display:flex;align-items:center}
 .card.pn{border-left-color:#e53935}.card.pn.rp{border-left-color:var(--en)}
 .pn .st{background:#e53935;color:#fff}.pn.rp .st{background:var(--en);color:var(--ac2)}
-</style>
+.plo{display:none}.pl .plo{display:block}.pl .f:has(#rfn),.pl .f:has(#req),.pl .f:has(#rcn){display:none}</style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#e8730c">
@@ -77,6 +77,7 @@ form button,.btn{height:46px;border:0;border-radius:10px;background:var(--ac);co
 <h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="44" height="44" style="border-radius:10px">Sen Program</h1>
 <div class="sub" id="sub">Chargement…</div>
 <button class="del" id="mp" hidden>👤 Mon profil</button>
+<details id="pers" hidden><summary>👥 Personnel</summary><div id="persl"></div></details>
 <div id="reg" class="card" hidden style="border-left-color:var(--ac)">
 <div class="cl">👋 Inscription</div>
 <div class="row">Renseignez vos informations pour recevoir votre programmation par SMS ou WhatsApp.</div>
@@ -84,6 +85,7 @@ form button,.btn{height:46px;border:0;border-radius:10px;background:var(--ac);co
 <div><label>Prénom</label><input name="prenom" required></div>
 <div><label>Nom</label><input name="nom" required></div>
 <div class="f"><label>Téléphone (indicatif +221 obligatoire)</label><input name="tel" type="tel" required value="+221 " placeholder="+221 77 123 45 67"></div>
+<div class="f plo"><label>Ma fonction</label><div class="row">Planificateur</div></div>
 <div class="f"><label>Ma fonction</label><div id="rfn" class="eqs big"></div>
 <button type="button" class="chip" id="afb" style="margin-top:8px">➕ Ajouter une fonction</button>
 <div id="afp" hidden style="margin-top:8px">
@@ -206,6 +208,7 @@ return t+'\nDétail : '+APP+'#'+EQS[n]}
 function send(n){var t=msg(n);
 function cp(){if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){say('Message copié : collez-le dans WhatsApp ou SMS.')},function(){say('Copie impossible.')})}
 if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')cp()});else cp()}
+function renderPers(){var box=$('pers'),l=$('persl');if(!box||!l)return;$('rf').classList.toggle('pl',!!canEdit);box.hidden=!canEdit;if(!canEdit)return;l.textContent='';if(!mem.length){l.textContent='Aucun membre.';return}mem.forEach(function(m){var c=el('div','card'),t=el('div','cl',(m.prenom||'')+' '+(m.nom||'')),r=el('div','row',(m.fonction||'Sans fonction')+' · '+(m.tel||''));c.appendChild(t);c.appendChild(r);l.appendChild(c)})}
 function rs(){var s=$('snd');if(!s)return;s.textContent='';EQ.forEach(function(n){
 var c=raw.filter(function(i){return eqs(i).indexOf(n)>-1}).length;
 var r=el('div','sr');r.appendChild(el('span','',EI[n]+' '+n+' ('+c+')'));
@@ -256,7 +259,7 @@ db.doc('membres/'+uid).onSnapshot(function(s){ld=true;me=s.exists?s.data():null;
 render();
 gate()},function(){ld=true;gate()})}
 function tryM(){if(!db||!canEdit||mu)return;mu=1;
-db.collection('membres').where('entrepriseId','==',window.EID).onSnapshot(function(s){mem=s.docs.map(function(d){return d.data()}).sort(function(a,b){return (a.nom||'').localeCompare(b.nom||'')});rs()},function(){})}
+db.collection('membres').where('entrepriseId','==',window.EID).onSnapshot(function(s){mem=s.docs.map(function(d){return d.data()}).sort(function(a,b){return (a.nom||'').localeCompare(b.nom||'')});rs();renderPers()},function(){})}
 function eqs(i){return Array.isArray(i.equipes)?i.equipes:(i.service?[i.service]:[])}
 function typ(i){return i.type||((i.service||'Béton')==='Béton'?'Livraison béton':'Intervention interne')}
 function render(){
@@ -364,10 +367,10 @@ if(tel.indexOf('00')===0)tel='+'+tel.slice(2);
 if(/^\d{9}$/.test(tel))tel='+221'+tel;else if(/^221\d{9}$/.test(tel))tel='+'+tel;
 if(!/^\+221\d{9}$/.test(tel)){say('Téléphone : l’indicatif +221 est obligatoire, ex : +221771234567.');return}
 var eq=[].map.call($('req').querySelectorAll('input:checked'),function(x){return x.value});
-if(!eq.length){say('Choisissez au moins une équipe / un métier.');return}
-var fnn=$('rfn').querySelector('input:checked');if(!fnn){say('Choisissez votre fonction.');return}
-var cn=$('rcn').querySelector('input:checked');if(!cn){say('Choisissez SMS ou WhatsApp.');return}
-db.doc('membres/'+uid).set({entrepriseId:window.EID,prenom:f.prenom.value.trim(),nom:f.nom.value.trim(),tel:tel,fonction:fnn.value,canal:cn.value,equipes:eq,ts:Date.now()}).then(function(){ed=false;say('Profil enregistré.');gate()}).catch(function(){skip=true;ed=false;say('Inscription impossible (accès en lecture seule) : planning ouvert sans profil.');gate()})};
+if(!canEdit&&!eq.length){say('Choisissez au moins une équipe / un métier.');return}
+var fnn=$('rfn').querySelector('input:checked');if(!canEdit&&!fnn){say('Choisissez votre fonction.');return}
+var cn=$('rcn').querySelector('input:checked');if(!canEdit&&!cn){say('Choisissez SMS ou WhatsApp.');return}
+db.doc('membres/'+uid).set({entrepriseId:window.EID,prenom:f.prenom.value.trim(),nom:f.nom.value.trim(),tel:tel,fonction:canEdit?'Planificateur':fnn.value,canal:canEdit?'wa':cn.value,equipes:eq,ts:Date.now()}).then(function(){ed=false;say('Profil enregistré.');gate()}).catch(function(){skip=true;ed=false;say('Inscription impossible (accès en lecture seule) : planning ouvert sans profil.');gate()})};
 ['🚜','🧰','🔩','🧯','📞','🧱','⛑️','🛠️','🚧','🏭','📦','🧹','🚗','🛡️','🔥','📏','💼','🧑‍🍳'].forEach(function(e){var l=el('label');var c=document.createElement('input');c.type='radio';c.name='ae';c.value=e;l.appendChild(c);l.appendChild(document.createTextNode(e));$('afe').appendChild(l)});
 var KW=[['grut','🏗️'],['pompiste','⛽'],['pompe','🏗️'],['macon','🧱'],['briqu','🧱'],['carrel','🧱'],['coffr','🧱'],['ferrai','🔩'],['ferrail','🔩'],['soud','🔥'],['plomb','🚰'],['peintr','🎨'],['topogr','📏'],['geometr','📏'],['ingenieur','🎓'],['chef','👷'],['conducteur','🚜'],['cariste','🚜'],['engin','🚜'],['pelle','🚜'],['chauffeur','🚛'],['livreur','🚚'],['magasin','📦'],['logisti','📦'],['stock','📦'],['gardien','🛡️'],['securit','🛡️'],['vigile','🛡️'],['comptab','🧾'],['caiss','💵'],['secretaire','📞'],['standard','📞'],['accueil','📞'],['commerc','💼'],['vente','💼'],['direct','👔'],['gerant','👔'],['ressources','👥'],['entretien','🧹'],['nettoy','🧹'],['lave','🚿'],['peseur','⚖️'],['bascule','⚖️'],['labo','🧪'],['electr','⚡'],['mecan','🔧']];
 function stk(n){var s=n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');for(var i=0;i<KW.length;i++)if(s.indexOf(KW[i][0])>-1)return KW[i][1];return '🛠️'}
@@ -408,7 +411,7 @@ $('vs').onclick=function(){vw='sem';$('vs').className='chip on';$('vj').classNam
 if(window.claude&&claude.use){
 claude.use('db').then(function(d){db=d;load();loadP();tryP();tryM();lf();gate()});
 claude.use('user').then(function(u){if(!u){ur=true;gate();return}
-if(u.canEdit)u.canEdit().then(function(v){canEdit=!!v;$('adm').hidden=!canEdit;tryM();gate();render()});
+if(u.canEdit)u.canEdit().then(function(v){canEdit=!!v;$('adm').hidden=!canEdit;tryM();gate();render();renderPers()});
 if(u.id)Promise.resolve(u.id()).then(function(x){uid=x;ur=true;tryP();gate()},function(){ur=true;gate()});else{ur=true;gate()}});
 }else{load()}
 })();
