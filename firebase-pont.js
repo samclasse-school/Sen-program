@@ -21,11 +21,18 @@
       '<h1>Sen Program</h1>' +
       '<input name="tel" type="tel" value="+221 " required aria-label="Téléphone" style="margin-bottom:8px">' +
       '<input name="mdp" type="password" minlength="6" required placeholder="Mot de passe (6 caractères minimum)" aria-label="Mot de passe" style="margin-bottom:8px">' +
+      '<button type="button" class="chip" id="voir" style="margin-bottom:12px">👁️ Voir le mot de passe</button>' +
       '<button value="in" class="btn" style="width:100%">🔑 Se connecter</button>' +
       '<button value="new" class="chip" style="width:100%;margin-top:8px">➕ Créer mon compte</button>' +
       '<p class="msg" role="alert"></p></form>';
     document.body.appendChild(d);
     var f = d.querySelector('form'), m = d.querySelector('p');
+    var voir = d.querySelector('#voir');
+    voir.onclick = function () {
+      var cache = f.mdp.type === 'password';
+      f.mdp.type = cache ? 'text' : 'password';
+      voir.textContent = cache ? '🙈 Cacher le mot de passe' : '👁️ Voir le mot de passe';
+    };
     f.onsubmit = function (e) {
       e.preventDefault();
       var n = f.tel.value.replace(/\D/g, '').replace(/^00/, '');
