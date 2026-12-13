@@ -1,4 +1,4 @@
-// Relie l'application à Firebase (base de données et identification)
+// Relie l'application à Firebase : connexion, création d'entreprise, adhésion par code
 (function () {
   function info(t) {
     var p = document.createElement('p');
@@ -15,6 +15,19 @@
   var db = firebase.firestore();
 
   var EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function normaliserTel(v) {
+    var n = v.replace(/\D/g, '').replace(/^00/, '');
+    if (n.length === 9) n = '221' + n;
+    return /^221\d{9}$/.test(n) ? '+' + n : '';
+  }
+
+  function codeAleatoire() {
+    var alph = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', t = '', a = new Uint32Array(12);
+    crypto.getRandomValues(a);
+    for (var i = 0; i < 12; i++) t += alph[a[i] % alph.length];
+    return t;
+  }
 
   function ecran() {
     var d = document.createElement('div');
@@ -73,6 +86,91 @@
     return d;
   }
 
+  // Écran affiché aux comptes sans entreprise : créer ou rejoindre.
+  function choixEntreprise(u) {
+    return new Promise(function (resolve) {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:98;background:var(--bg);overflow:auto;padding:40px 16px';
+      d.innerHTML = '<div style="max-width:360px;margin:0 auto;text-align:center">' +
+        '<img src="icon-192.png" alt="" width="96" height="96" style="border-radius:20px">' +
+        '<h1>Sen Program</h1>' +
+        '<p style="color:var(--mu)">Votre compte n’est rattaché à aucune entreprise.</p>' +
+        '<button class="btn" id="cr" style="width:100%;margin-bottom:8px">🏢 Créer mon entreprise</button>' +
+        '<button class="chip" id="jo" style="width:100%">🔗 Rejoindre une entreprise</button>' +
+        '<div id="zone" style="margin-top:12px"></div>' +
+        '<p class="msg" id="m" role="alert"></p></div>';
+      document.body.appendChild(d);
+      var z = d.querySelector('#zone'), m = d.querySelector('#m');
+
+      function fin(eid) { window.EID = eid; d.remove(); resolve(eid); }
+
+      function champs(extra) {
+        return extra +
+          '<input name="prenom" required placeholder="Prénom" style="width:100%;margin-bottom:8px">' +
+          '<input name="nom" required placeholder="Nom" style="width:100%;margin-bottom:8px">' +
+          '<input name="tel" type="tel" required value="+221 " placeholder="Téléphone +221…" style="width:100%;margin-bottom:8px">';
+      }
+
+      d.querySelector('#cr').onclick = function () {
+        m.textContent = '';
+        z.innerHTML = '<form>' + champs('<input name="entreprise" required placeholder="Nom de l’entreprise" style="width:100%;margin-bottom:8px">') +
+          '<button class="btn" style="width:100%">Créer l’entreprise</button></form>';
+        z.querySelector('form').onsubmit = function (e) {
+          e.preventDefault();
+          var f = e.target, tel = normaliserTel(f.tel.value);
+          if (!tel) { m.textContent = 'Téléphone : +221 suivi de 9 chiffres.'; return; }
+          var ref = db.collection('entreprises').doc(), eid = ref.id, code = codeAleatoire();
+          m.textContent = 'Création…';
+          // Les écritures sont enchaînées : chaque règle vérifie le document écrit juste avant.
+          ref.set({ nom: f.entreprise.value.trim(), proprietaire: u.uid, ts: Date.now() })
+            .then(function () { return db.doc('admins/' + u.uid).set({ role: 'planificateur', entrepriseId: eid }); })
+            .then(function () {
+              return db.doc('membres/' + u.uid).set({
+                prenom: f.prenom.value.trim(), nom: f.nom.value.trim(), tel: tel,
+                fonction: 'Dispatcher', canal: 'wa', entrepriseId: eid, ts: Date.now()
+              });
+            })
+            .then(function () { return db.doc('invitations/' + code).set({ entrepriseId: eid, actif: true }); })
+            .then(function () {
+              z.innerHTML = '<p>Entreprise créée.</p><p>Code d’invitation pour votre personnel :</p>' +
+                '<p style="font-size:22px;font-weight:700;letter-spacing:2px;word-break:break-all">' + code + '</p>' +
+                '<p class="msg">Notez-le : il permet à vos employés de rejoindre l’entreprise.</p>' +
+                '<button class="btn" id="ok" style="width:100%">Continuer</button>';
+              z.querySelector('#ok').onclick = function () { fin(eid); };
+            })
+            .catch(function (err) { m.textContent = 'Création impossible (' + err.code + ').'; });
+        };
+      };
+
+      d.querySelector('#jo').onclick = function () {
+        m.textContent = '';
+        z.innerHTML = '<form>' + champs('<input name="code" required placeholder="Code d’invitation" style="width:100%;margin-bottom:8px;text-transform:uppercase">') +
+          '<button class="btn" style="width:100%">Rejoindre</button></form>';
+        z.querySelector('form').onsubmit = function (e) {
+          e.preventDefault();
+          var f = e.target, tel = normaliserTel(f.tel.value);
+          if (!tel) { m.textContent = 'Téléphone : +221 suivi de 9 chiffres.'; return; }
+          var code = f.code.value.trim().toUpperCase().replace(/\s/g, '');
+          m.textContent = 'Vérification…';
+          db.doc('invitations/' + code).get()
+            .then(function (s) {
+              if (!s.exists || s.data().actif !== true) throw { code: 'code-invalide' };
+              var eid = s.data().entrepriseId;
+              return db.doc('membres/' + u.uid).set({
+                prenom: f.prenom.value.trim(), nom: f.nom.value.trim(), tel: tel,
+                fonction: '', canal: 'wa', equipes: [], entrepriseId: eid,
+                invitation: code, ts: Date.now()
+              }).then(function () { return eid; });
+            })
+            .then(function (eid) { fin(eid); })
+            .catch(function (err) {
+              m.textContent = err.code === 'code-invalide' ? 'Code invalide ou désactivé.' : 'Adhésion impossible (' + err.code + ').';
+            });
+        };
+      };
+    });
+  }
+
   var session = new Promise(function (ok) {
     var vue = null;
     firebase.auth().onAuthStateChanged(function (u) {
@@ -80,6 +178,18 @@
       else if (!vue) vue = ecran();
     });
   });
+
+  // L'entreprise est lue dans membres ; sinon l'utilisateur choisit créer ou rejoindre.
+  var ready = session.then(function (u) {
+    return db.doc('membres/' + u.uid).get().then(function (s) {
+      if (s.exists && s.data().entrepriseId) {
+        window.EID = s.data().entrepriseId;
+        return u;
+      }
+      return choixEntreprise(u).then(function () { return u; });
+    });
+  });
+
   session.then(function (u) {
     info('Mon identifiant : ' + u.uid);
     var b = document.createElement('button');
@@ -89,9 +199,10 @@
     b.onclick = function () { firebase.auth().signOut().then(function () { location.reload(); }); };
     document.body.appendChild(b);
   });
+
   window.claude = {
     use: function (nom) {
-      return session.then(function (u) {
+      return ready.then(function (u) {
         if (nom === 'db') return db;
         return {
           id: function () { return u.uid; },
