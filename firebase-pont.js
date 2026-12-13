@@ -18,7 +18,7 @@
     d.style.cssText = 'position:fixed;inset:0;z-index:99;background:var(--bg);overflow:auto;padding:40px 16px';
     d.innerHTML = '<form style="display:block;max-width:360px;margin:0 auto;text-align:center">' +
       '<img src="icon-192.png" alt="" width="96" height="96" style="border-radius:20px">' +
-      '<h1>Planning béton</h1>' +
+      '<h1>Sen Program</h1>' +
       '<input name="tel" type="tel" value="+221 " required aria-label="Téléphone" style="margin-bottom:8px">' +
       '<input name="mdp" type="password" minlength="6" required placeholder="Mot de passe (6 caractères minimum)" aria-label="Mot de passe" style="margin-bottom:8px">' +
       '<button value="in" class="btn" style="width:100%">🔑 Se connecter</button>' +
