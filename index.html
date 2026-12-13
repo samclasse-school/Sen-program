@@ -186,7 +186,7 @@ details{margin-bottom:8px;padding:10px 12px}
 </details>
 <details id="au" class="t-msg adm-only"><summary>🎤 Message audio au personnel</summary>
 <button type="button" class="btn" id="aurec" style="width:100%;margin-top:10px">🎤 Enregistrer</button>
-<audio id="auplay" controls hidden style="width:100%;margin-top:8px"></audio>
+<canvas id="auwave" style="width:100%;height:72px;display:block;margin-top:10px;border-radius:12px;background:var(--bg)"></canvas><div id="autime" style="text-align:center;font-size:20px;font-weight:700;color:var(--nv);margin-top:6px">00:00</div><audio id="auplay" controls hidden style="width:100%;margin-top:8px"></audio>
 <select id="aueq" aria-label="Destinataires" style="width:100%;height:42px;margin-top:8px"><option value="">Tout le personnel</option><option>Chauffeurs</option><option>Pompistes</option><option>Laboratoire</option><option>Mécanique</option><option>Électricité</option></select>
 <button type="button" class="btn" id="aupub" hidden style="width:100%;margin-top:8px">📲 Publier dans l’application</button>
 <button type="button" class="btn" id="ausend" hidden style="width:100%;margin-top:8px">📤 Envoyer l’audio</button>
@@ -527,6 +527,82 @@ dire('Publication…');
 db.collection('audios').add({data:f.result,equipe:$('aueq').value,ts:Date.now(),entrepriseId:window.EID}).then(function(){dire('✅ Message publié dans l’application.');$('aupub').hidden=true}).catch(function(){dire('Publication non autorisée.')})};
 f.readAsDataURL(file)};
 })});
+})();
+</script>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var cv=$('auwave'),cx=cv.getContext('2d'),tm=$('autime'),btn=$('aurec'),au=$('auplay');
+var N=60,peaks=[],dur=0,actx=null,st=null,raf=null,timer=null,t0=0;
+var COL_LIVE='#FF7900',COL_BASE='#3A4A63',COL_DONE='#1463B8';
+function dim(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);cx.setTransform(d,0,0,d,0,0);return {w:r.width,h:r.height}}
+function fmt(ms){var t=Math.floor(ms/1000);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function barres(vals,w,h,prog){
+  cx.clearRect(0,0,w,h);var n=vals.length;if(!n)return;
+  var gap=3,bw=Math.max(2,(w-gap*(n-1))/n);
+  for(var i=0;i<n;i++){
+    var v=Math.max(.05,vals[i]),bh=v*h*.9,x=i*(bw+gap),y=(h-bh)/2;
+    cx.fillStyle=(prog==null)?COL_LIVE:(i/n<prog?COL_DONE:COL_BASE);
+    cx.fillRect(x,y,bw,bh);
+  }
+}
+function drawStatic(prog){var d=dim();barres(peaks,d.w,d.h,prog)}
+function stopLive(){
+  if(raf)cancelAnimationFrame(raf);raf=null;
+  if(timer)clearInterval(timer);timer=null;
+  if(st){st.getTracks().forEach(function(t){t.stop()});st=null}
+  if(actx){actx.close();actx=null}
+}
+function startLive(){
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(flux){
+    stopLive();
+    st=flux;
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    var an=actx.createAnalyser();an.fftSize=256;
+    actx.createMediaStreamSource(flux).connect(an);
+    var buf=new Uint8Array(an.fftSize),live=[],d=dim();
+    t0=Date.now();
+    timer=setInterval(function(){tm.textContent=fmt(Date.now()-t0)},250);
+    (function draw(){
+      an.getByteTimeDomainData(buf);
+      var sum=0;for(var i=0;i<buf.length;i++){var x=(buf[i]-128)/128;sum+=x*x}
+      live.push(Math.min(1,Math.sqrt(sum/buf.length)*4));
+      if(live.length>N)live.shift();
+      var vals=live.slice();while(vals.length<N)vals.unshift(0);
+      barres(vals,d.w,d.h,null);
+      raf=requestAnimationFrame(draw);
+    })();
+  }).catch(function(){});
+}
+function waveFromSrc(url){
+  fetch(url).then(function(r){return r.arrayBuffer()}).then(function(ab){
+    var c=new (window.AudioContext||window.webkitAudioContext)();
+    return c.decodeAudioData(ab).then(function(a){c.close();return a});
+  }).then(function(a){
+    var data=a.getChannelData(0),blk=Math.max(1,Math.floor(data.length/N)),out=[];
+    for(var i=0;i<N;i++){var m=0;for(var j=0;j<blk;j++){var v=Math.abs(data[i*blk+j]||0);if(v>m)m=v}out.push(m)}
+    var mx=Math.max.apply(null,out)||1;
+    peaks=out.map(function(v){return v/mx});
+    dur=a.duration;
+    tm.textContent='00:00 / '+fmt(dur*1000);
+    drawStatic(0);
+  }).catch(function(){});
+}
+btn.addEventListener('click',function(){
+  if(btn.textContent.indexOf('Arrêter')>-1){stopLive()}
+  else{peaks=[];dur=0;startLive()}
+});
+new MutationObserver(function(){
+  stopLive();
+  var src=au.getAttribute('src');
+  if(src)waveFromSrc(src);
+}).observe(au,{attributes:true,attributeFilter:['src']});
+au.addEventListener('timeupdate',function(){
+  if(peaks.length&&dur){drawStatic(au.currentTime/dur);tm.textContent=fmt(au.currentTime*1000)+' / '+fmt(dur*1000)}
+});
+au.addEventListener('ended',function(){drawStatic(0)});
+drawStatic(0);
 })();
 </script>
 </body>
