@@ -188,7 +188,7 @@ if(p.ts)c.appendChild(el('div','row','Signalé le '+new Date(p.ts).toLocaleStrin
 var a=el('button','btn',p.statut==='repar'?'✅ Marquer réparé':'🔧 Prise en charge');a.style.cssText='margin-top:10px;width:100%';
 a.onclick=function(){db.doc('pannes/'+p.id).update({statut:p.statut==='repar'?'repare':'repar'}).catch(function(){say('Modification non autorisée.')})};
 c.appendChild(a);l.appendChild(c)})}
-function loadP(){db.collection('pannes').onSnapshot(function(s){
+function loadP(){db.collection('pannes').where('entrepriseId','==',window.EID).onSnapshot(function(s){
 pan=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}).filter(function(p){return p.statut!=='repare'}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
 rp();render()},function(){})}
 var APP=location.origin+location.pathname,EQS={'Chauffeurs':'chauffeurs','Pompistes':'pompistes','Laboratoire':'laboratoire','Mécanique':'mecanique','Électricité':'electricite'};
@@ -256,7 +256,7 @@ db.doc('membres/'+uid).onSnapshot(function(s){ld=true;me=s.exists?s.data():null;
 render();
 gate()},function(){ld=true;gate()})}
 function tryM(){if(!db||!canEdit||mu)return;mu=1;
-db.collection('membres').onSnapshot(function(s){mem=s.docs.map(function(d){return d.data()}).sort(function(a,b){return (a.nom||'').localeCompare(b.nom||'')});rs()},function(){})}
+db.collection('membres').where('entrepriseId','==',window.EID).onSnapshot(function(s){mem=s.docs.map(function(d){return d.data()}).sort(function(a,b){return (a.nom||'').localeCompare(b.nom||'')});rs()},function(){})}
 function eqs(i){return Array.isArray(i.equipes)?i.equipes:(i.service?[i.service]:[])}
 function typ(i){return i.type||((i.service||'Béton')==='Béton'?'Livraison béton':'Intervention interne')}
 function render(){
@@ -318,7 +318,7 @@ bwd();
 if(unsub){unsub();unsub=null}
 if(!db){items=[];render();say('Connectez-vous pour voir les programmes.');return}
 var to=setTimeout(function(){say('Chargement lent… vérifiez votre connexion.')},10000);
-unsub=db.collection('programmes').where('date','>=',rg()[0]).where('date','<=',rg()[1]).onSnapshot(function(s){
+unsub=db.collection('programmes').where('entrepriseId','==',window.EID).where('date','>=',rg()[0]).where('date','<=',rg()[1]).onSnapshot(function(s){
 clearTimeout(to);say('');
 raw=s.docs.map(function(d){var o=d.data();return Object.assign({},o,{id:d.id})}).sort(function(a,b){return (a.heure||'').localeCompare(b.heure||'')});
 render()},function(){clearTimeout(to);say('Lecture impossible.')})}
@@ -344,10 +344,10 @@ o.rep=+o.rep||1;var reps=o.rep;delete o.rep;
 var mo=mon($('day').value),ds=[];
 [].forEach.call($('wd').querySelectorAll('input:checked'),function(x){for(var w=0;w<reps;w++)ds.push(ad(mo,+x.value+7*w))});
 if(!ds.length){say('Cochez au moins un jour.');return}
-Promise.all(ds.map(function(d){return db.collection('programmes').add(Object.assign({},o,{date:d}))})).then(function(){$('f').reset();tg();bwd();say(ds.length+' programme(s) ajouté(s).')}).catch(function(){say('Ajout non autorisé.')})};
+Promise.all(ds.map(function(d){return db.collection('programmes').add(Object.assign({},o,{date:d,entrepriseId:window.EID}))})).then(function(){$('f').reset();tg();bwd();say(ds.length+' programme(s) ajouté(s).')}).catch(function(){say('Ajout non autorisé.')})};
 $('pf').onsubmit=function(e){e.preventDefault();if(!db)return;
 var o={statut:'panne',ts:Date.now()};new FormData($('pf')).forEach(function(v,k){o[k]=v});
-db.collection('pannes').add(o).then(function(){$('pf').reset();say('Panne signalée.')}).catch(function(){say('Signalement non autorisé (accès en lecture seule).')})};
+db.collection('pannes').add(Object.assign({},o,{entrepriseId:window.EID})).then(function(){$('pf').reset();say('Panne signalée.')}).catch(function(){say('Signalement non autorisé (accès en lecture seule).')})};
 EQ.forEach(function(n){var l=el('label');var c=document.createElement('input');c.type='checkbox';c.value=n;l.appendChild(c);l.appendChild(el('span','em',EI[n]));l.appendChild(el('span','',n));$('req').appendChild(l)});
 var FI={'Chauffeur toupie':'🚛','Conducteur pompe':'🏗️','Laborantin':'🧪','Mécanicien':'🔧','Électricien':'⚡','Chef d’équipe':'👷','Dispatcher':'📋'},FN=Object.keys(FI);
 var pend='';
@@ -367,7 +367,7 @@ var eq=[].map.call($('req').querySelectorAll('input:checked'),function(x){return
 if(!eq.length){say('Choisissez au moins une équipe / un métier.');return}
 var fnn=$('rfn').querySelector('input:checked');if(!fnn){say('Choisissez votre fonction.');return}
 var cn=$('rcn').querySelector('input:checked');if(!cn){say('Choisissez SMS ou WhatsApp.');return}
-db.doc('membres/'+uid).set({prenom:f.prenom.value.trim(),nom:f.nom.value.trim(),tel:tel,fonction:fnn.value,canal:cn.value,equipes:eq,ts:Date.now()}).then(function(){ed=false;say('Profil enregistré.');gate()}).catch(function(){skip=true;ed=false;say('Inscription impossible (accès en lecture seule) : planning ouvert sans profil.');gate()})};
+db.doc('membres/'+uid).set({entrepriseId:window.EID,prenom:f.prenom.value.trim(),nom:f.nom.value.trim(),tel:tel,fonction:fnn.value,canal:cn.value,equipes:eq,ts:Date.now()}).then(function(){ed=false;say('Profil enregistré.');gate()}).catch(function(){skip=true;ed=false;say('Inscription impossible (accès en lecture seule) : planning ouvert sans profil.');gate()})};
 ['🚜','🧰','🔩','🧯','📞','🧱','⛑️','🛠️','🚧','🏭','📦','🧹','🚗','🛡️','🔥','📏','💼','🧑‍🍳'].forEach(function(e){var l=el('label');var c=document.createElement('input');c.type='radio';c.name='ae';c.value=e;l.appendChild(c);l.appendChild(document.createTextNode(e));$('afe').appendChild(l)});
 var KW=[['grut','🏗️'],['pompiste','⛽'],['pompe','🏗️'],['macon','🧱'],['briqu','🧱'],['carrel','🧱'],['coffr','🧱'],['ferrai','🔩'],['ferrail','🔩'],['soud','🔥'],['plomb','🚰'],['peintr','🎨'],['topogr','📏'],['geometr','📏'],['ingenieur','🎓'],['chef','👷'],['conducteur','🚜'],['cariste','🚜'],['engin','🚜'],['pelle','🚜'],['chauffeur','🚛'],['livreur','🚚'],['magasin','📦'],['logisti','📦'],['stock','📦'],['gardien','🛡️'],['securit','🛡️'],['vigile','🛡️'],['comptab','🧾'],['caiss','💵'],['secretaire','📞'],['standard','📞'],['accueil','📞'],['commerc','💼'],['vente','💼'],['direct','👔'],['gerant','👔'],['ressources','👥'],['entretien','🧹'],['nettoy','🧹'],['lave','🚿'],['peseur','⚖️'],['bascule','⚖️'],['labo','🧪'],['electr','⚡'],['mecan','🔧']];
 function stk(n){var s=n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');for(var i=0;i<KW.length;i++)if(s.indexOf(KW[i][0])>-1)return KW[i][1];return '🛠️'}
@@ -377,8 +377,8 @@ if(!n){say('Écrivez le nom de la fonction.');return}
 if(Object.prototype.hasOwnProperty.call(FI,n)){say('Cette fonction existe déjà.');return}
 if(!db){say('Connexion requise.');return}
 pend=n;
-db.collection('fonctions').add({nom:n,emoji:e}).then(function(){$('afn').value='';$('afp').hidden=true;say('Fonction ajoutée.')}).catch(function(){pend='';say('Ajout non autorisé (accès en lecture seule).')})};
-function lf(){db.collection('fonctions').onSnapshot(function(s){s.docs.forEach(function(d){var o=d.data();if(o&&o.nom&&o.emoji)FI[String(o.nom).slice(0,30)]=String(o.emoji).slice(0,8)});bf();rs()},function(){})}
+db.collection('fonctions').add({nom:n,emoji:e,entrepriseId:window.EID}).then(function(){$('afn').value='';$('afp').hidden=true;say('Fonction ajoutée.')}).catch(function(){pend='';say('Ajout non autorisé (accès en lecture seule).')})};
+function lf(){db.collection('fonctions').where('entrepriseId','==',window.EID).onSnapshot(function(s){s.docs.forEach(function(d){var o=d.data();if(o&&o.nom&&o.emoji)FI[String(o.nom).slice(0,30)]=String(o.emoji).slice(0,8)});bf();rs()},function(){})}
 $('bk').onclick=function(){
 if(ed&&me){ed=false;gate();return}
 var o=document.querySelectorAll('details[open]');
@@ -455,11 +455,11 @@ if(chef){var x=document.createElement('button');x.className='del';x.textContent=
 l.appendChild(c)})}
 u.canEdit().then(function(v){chef=v;liste()});
 db.doc('membres/'+u.id()).onSnapshot(function(m){moi=m.exists?m.data().equipes||[]:[];liste()});
-db.collection('audios').orderBy('ts','desc').limit(10).onSnapshot(function(q){docs=q.docs;liste()},function(){$('aulist').textContent='Lecture impossible : vérifiez les règles Firebase.'});
+db.collection('audios').where('entrepriseId','==',window.EID).orderBy('ts','desc').limit(10).onSnapshot(function(q){docs=q.docs;liste()},function(){$('aulist').textContent='Lecture impossible : vérifiez les règles Firebase.'});
 $('aupub').onclick=function(){if(!file)return;var f=new FileReader();
 f.onload=function(){if(f.result.length>900000){dire('Message trop long.');return}
 dire('Publication…');
-db.collection('audios').add({data:f.result,equipe:$('aueq').value,ts:Date.now()}).then(function(){dire('✅ Message publié dans l’application.');$('aupub').hidden=true}).catch(function(){dire('Publication non autorisée.')})};
+db.collection('audios').add({data:f.result,equipe:$('aueq').value,ts:Date.now(),entrepriseId:window.EID}).then(function(){dire('✅ Message publié dans l’application.');$('aupub').hidden=true}).catch(function(){dire('Publication non autorisée.')})};
 f.readAsDataURL(file)};
 })});
 })();
