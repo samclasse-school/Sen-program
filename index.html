@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Planning béton</title>
+<meta name="claude:search" content="Application de planning pour une entreprise du BTP qui livre du béton avec des toupies malaxeuses. Les employés consultent les programmes du jour (heure, chantier, contact, téléphone, volume, toupie) et le dispatcher les crée. Ressemble à un tableau de dispatch de livraisons.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--tx:#1c1c1a;--mu:#6b6a64;--bd:#e0ded6;--ac:#e8730c;--ac2:#fff;--ok:#2e7d32;--en:#1565c0;--av:#8a6d00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--card:#262624;--tx:#f0efe9;--mu:#a5a39a;--bd:#3a3a36;--ac:#ff9040;--ac2:#1a1a18;--ok:#66bb6a;--en:#64b5f6;--av:#ffd54f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1a18;--card:#262624;--tx:#f0efe9;--mu:#a5a39a;--bd:#3a3a36;--ac:#ff9040;--ac2:#1a1a18;--ok:#66bb6a;--en:#64b5f6;--av:#ffd54f;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--mu);font-size:14px;margin-bottom:12px}
+.nav{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.nav button,.nav input{height:44px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;padding:0 12px}
+.nav input{flex:1;min-width:0}
+.nav .today{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+.sum{display:flex;gap:8px;margin-bottom:12px}
+.sum div{flex:1;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mu)}
+.sum b{display:block;font-size:20px;color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--av);border-radius:12px;padding:12px;margin-bottom:10px}
+.card.en_route{border-left-color:var(--en)}.card.livre{border-left-color:var(--ok);opacity:.75}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.time{font-size:22px;font-weight:700}
+.st{border:0;border-radius:99px;padding:6px 12px;font:600 13px inherit;color:var(--ac2);background:var(--av)}
+.en_route .st{background:var(--en)}.livre .st{background:var(--ok)}
+.cl{font-weight:600;margin-top:4px}
+.row{color:var(--mu);font-size:14px;margin-top:2px}
+.act{display:flex;gap:8px;margin-top:10px}
+.act a{flex:1;text-align:center;text-decoration:none;padding:11px 8px;border-radius:10px;border:1px solid var(--bd);color:var(--tx);font-weight:600;font-size:15px}
+.act a.p{background:var(--ac);color:var(--ac2);border-color:var(--ac)}
+.del{background:none;border:0;color:var(--mu);font-size:13px;margin-top:8px;text-decoration:underline;padding:0}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+summary{font-weight:600;cursor:pointer}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+form .f{grid-column:1/-1}
+label{font-size:12px;color:var(--mu);display:block}
+form input,form textarea,form select{width:100%;height:42px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;padding:0 10px}
+form button,.btn{height:46px;border:0;border-radius:10px;background:var(--ac);color:var(--ac2);font:600 16px inherit;padding:0 16px}
+.msg{color:var(--mu);font-size:13px;margin-top:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.chip{flex:none;height:38px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:99px;padding:0 14px;font:inherit;font-size:14px}
+.chip.on{background:var(--ac);color:var(--ac2);border-color:var(--ac)}
+.eqs{display:flex;flex-wrap:wrap;gap:6px}
+.eqs label{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:99px;padding:8px 12px;font-size:14px;color:var(--tx)}
+.eqs input{width:auto;height:auto}
+.eqs label:has(input:checked){background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+.big label{position:relative;flex-direction:column;justify-content:center;text-align:center;width:calc(33.333% - 4px);min-height:64px;padding:6px 4px;border-radius:12px;font-size:12px;gap:2px}
+.big .em{font-size:22px;line-height:1}
+.big input{position:absolute;opacity:0;pointer-events:none}
+.big label:has(input:checked)::after{content:'✓';position:absolute;top:4px;right:8px;font-weight:700}
+.pal label{position:relative;padding:6px 10px;font-size:24px;min-height:0;width:auto}
+.pal input{position:absolute;opacity:0;pointer-events:none}
+.card.mine{border-left-width:8px;background:color-mix(in srgb,var(--ac) 12%,var(--card));box-shadow:0 0 0 2px var(--ac)}
+.mb{display:inline-block;background:var(--ac);color:var(--ac2);font-weight:700;font-size:12px;border-radius:99px;padding:3px 10px;margin-bottom:6px}
+.gh{font-weight:700;font-size:15px;margin:14px 2px 8px}
+.card.annule{border-left-color:#e53935;opacity:.75}.annule .cl{text-decoration:line-through}.annule .st{background:#e53935;color:#fff}
+.act button{flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600;font-size:14px}
+.bad{color:#e53935;font-weight:600}
+.sr{display:flex;gap:8px;align-items:center;margin-bottom:8px}.sr span{flex:1}
+.sr a,.sr button{height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;font-size:14px;text-decoration:none;display:flex;align-items:center}
+.card.pn{border-left-color:#e53935}.card.pn.rp{border-left-color:var(--en)}
+.pn .st{background:#e53935;color:#fff}.pn.rp .st{background:var(--en);color:var(--ac2)}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#e8730c">
+</head>
+<body>
+<main>
+<button class="chip" id="bk" hidden style="margin-bottom:8px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:11;font-weight:700">← Retour</button>
+<h1 style="display:flex;align-items:center;gap:10px"><img src="icon-192.png" alt="" width="44" height="44" style="border-radius:10px">Planning béton</h1>
+<div class="sub" id="sub">Chargement…</div>
+<button class="del" id="mp" hidden>👤 Mon profil</button>
+<div id="reg" class="card" hidden style="border-left-color:var(--ac)">
+<div class="cl">👋 Inscription</div>
+<div class="row">Renseignez vos informations pour recevoir votre programmation par SMS ou WhatsApp.</div>
+<form id="rf">
+<div><label>Prénom</label><input name="prenom" required></div>
+<div><label>Nom</label><input name="nom" required></div>
+<div class="f"><label>Téléphone (indicatif +221 obligatoire)</label><input name="tel" type="tel" required value="+221 " placeholder="+221 77 123 45 67"></div>
+<div class="f"><label>Ma fonction</label><div id="rfn" class="eqs big"></div>
+<button type="button" class="chip" id="afb" style="margin-top:8px">➕ Ajouter une fonction</button>
+<div id="afp" hidden style="margin-top:8px">
+<label>Nom de la nouvelle fonction</label><input id="afn" maxlength="30" placeholder="Ex : Grutier">
+<div class="msg">Un sticker est attribué automatiquement selon le nom de la fonction.</div><div id="afe" hidden></div>
+<button type="button" id="afs" style="margin-top:8px;width:100%">Ajouter cette fonction</button>
+</div></div>
+<div class="f"><label>Mon équipe / métier</label><div id="req" class="eqs big"></div></div>
+<div class="f"><label>Je veux recevoir mon programme par</label><div id="rcn" class="eqs big"></div></div>
+<div class="f"><button type="submit">Enregistrer mon profil</button></div>
+</form>
+</div>
+<div id="app">
+<div id="nt" class="card" style="display:none;border-left-color:#e53935"></div>
+<div class="chips" id="vws"><button type="button" id="vj" class="chip on">📅 Jour</button><button type="button" id="vs" class="chip">🗓️ Semaine</button></div>
+<div class="nav">
+<button id="prev" aria-label="Jour précédent">‹</button>
+<input type="date" id="day">
+<button id="next" aria-label="Jour suivant">›</button>
+<button class="today" id="today">Aujourd’hui</button>
+</div>
+<div id="adm" hidden>
+<details>
+<summary>＋ Ajouter un programme</summary>
+<form id="f">
+<div class="f"><label>Prestation</label><select name="type" id="svc"></select></div>
+<div class="f"><label>Équipes concernées</label><div id="eqs" class="eqs"></div></div>
+<div><label>Heure</label><input name="heure" type="time" required></div>
+<div><label>Employé(s) assigné(s)</label><input name="assigne" placeholder="Nom de l’employé"></div>
+<div class="f"><label>Mission</label><input name="titre" placeholder="Ex : livraison dalle, essai d’affaissement, révision T12…"></div>
+<div class="f"><label>Client (qui reçoit le béton / loue)</label><input name="client"></div>
+<div class="f"><label>Adresse du chantier</label><input name="adresse"></div>
+<div><label>Contact sur place</label><input name="contact"></div>
+<div><label>Téléphone</label><input name="tel" type="tel"></div>
+<div class="bt"><label>Volume (m³)</label><input name="volume" type="number" step="0.5" min="0"></div>
+<div class="bt"><label>Type de béton</label><input name="beton" placeholder="C25/30"></div>
+<div class="f"><label>Matériel (toupie / pompe)</label><input name="toupie" placeholder="T12, pompe P3…"></div>
+<div class="f"><label>Notes</label><input name="notes" placeholder="Accès, pompe, consignes…"></div>
+<div class="f" id="wdr"><label>Jours concernés (semaine du jour affiché)</label><div id="wd" class="eqs"></div></div>
+<div class="f" id="wdr2"><label>Répéter pendant</label><select name="rep"><option value="1">1 semaine (pas de répétition)</option><option value="2">2 semaines</option><option value="3">3 semaines</option><option value="4">4 semaines</option></select></div>
+<div class="f"><button type="submit" id="fsb">Enregistrer</button></div>
+</form>
+</details>
+<details id="au"><summary>🎤 Message audio au personnel</summary>
+<button type="button" class="btn" id="aurec" style="width:100%;margin-top:10px">🎤 Enregistrer</button>
+<audio id="auplay" controls hidden style="width:100%;margin-top:8px"></audio>
+<select id="aueq" aria-label="Destinataires" style="width:100%;height:42px;margin-top:8px"><option value="">Tout le personnel</option><option>Chauffeurs</option><option>Pompistes</option><option>Laboratoire</option><option>Mécanique</option><option>Électricité</option></select>
+<button type="button" class="btn" id="aupub" hidden style="width:100%;margin-top:8px">📲 Publier dans l’application</button>
+<button type="button" class="btn" id="ausend" hidden style="width:100%;margin-top:8px">📤 Envoyer l’audio</button>
+<div class="msg" id="aumsg">Enregistrez (1 minute maximum), écoutez, puis publiez.</div>
+</details>
+<details id="dsn">
+<summary>📤 Envoyer la programmation aux équipes</summary>
+<div class="msg">Envoie le programme du jour affiché à chaque équipe, avec un lien direct vers sa vue.</div>
+<div id="qz" style="margin-top:10px">
+<div class="sr"><span>Envoyer par</span><button type="button" id="qd" class="chip on">Choix de chacun</button><button type="button" id="qw" class="chip">WhatsApp</button><button type="button" id="qm" class="chip">SMS</button></div>
+<button type="button" id="qgo" class="btn" style="width:100%">🚀 Envoyer à tous (chacun son programme)</button>
+<a id="qa" class="btn" rel="noopener" style="display:none;align-items:center;justify-content:center;text-decoration:none;margin-top:8px"></a>
+<div class="msg" id="qs"></div>
+</div>
+<div id="snd" style="margin-top:10px"></div>
+</details>
+</div>
+<details id="auin"><summary id="auins">📻 Messages vocaux</summary><div id="aulist" style="margin-top:10px"></div></details>
+<details id="pn"><summary id="pns">🛠️ Engins en panne</summary>
+<div id="pl" style="margin-top:10px"></div>
+<form id="pf">
+<div class="f"><label>Engin en panne</label><input name="engin" required placeholder="Toupie T12, pompe P3, chargeur…"></div>
+<div class="f"><label>Description de la panne</label><input name="panne" required placeholder="Ex : fuite hydraulique, ne démarre plus…"></div>
+<div class="f"><button type="submit">Signaler la panne</button></div>
+</form>
+</details>
+<div class="chips" id="chips"></div>
+<div class="sum" id="sum"></div>
+<div id="list"></div>
+</div>
+<div class="msg" id="msg"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="firebase-pont.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var db=null,canEdit=false,unsub=null,items=[],raw=[],pan=[],mem=[],me=null,uid=null,ld=false,ed=false,skip=false,mu=0,pu=0,mf=0,ur=false,vw='jour',fl='';
+var TP=['Livraison béton','Location pompe à béton','Location toupie','Intervention interne'],TI={'Livraison béton':'🚚','Location pompe à béton':'🏗️','Location toupie':'🌀','Intervention interne':'🔧'},EQ=['Chauffeurs','Pompistes','Laboratoire','Mécanique','Électricité'],EI={'Chauffeurs':'🚛','Pompistes':'🏗️','Laboratoire':'🧪','Mécanique':'🔧','Électricité':'⚡'},ST=['a_venir','en_route','livre'],LB={a_venir:'À venir',en_route:'En route',livre:'Livré',annule:'Annulé'};
+function iso(d){var m=d.getMonth()+1,j=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(j<10?'0':'')+j}
+function shift(n){var p=$('day').value.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]+n);$('day').value=iso(d);load()}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function say(t){$('msg').textContent=t||''}
+function rp(){
+$('pns').textContent='🛠️ Engins en panne ('+pan.length+')';$('pns').className=pan.length?'bad':'';
+var l=$('pl');l.textContent='';
+if(!pan.length)l.appendChild(el('div','msg','Aucun engin en panne.'));
+pan.forEach(function(p){
+var c=el('div','card pn'+(p.statut==='repar'?' rp':''));
+var t=el('div','top');t.appendChild(el('div','cl','⚠️ '+p.engin));t.appendChild(el('span','st',p.statut==='repar'?'En réparation':'En panne'));c.appendChild(t);
+c.appendChild(el('div','row',p.panne));
+if(p.ts)c.appendChild(el('div','row','Signalé le '+new Date(p.ts).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})));
+var a=el('button','btn',p.statut==='repar'?'✅ Marquer réparé':'🔧 Prise en charge');a.style.cssText='margin-top:10px;width:100%';
+a.onclick=function(){db.doc('pannes/'+p.id).update({statut:p.statut==='repar'?'repare':'repar'}).catch(function(){say('Modification non autorisée.')})};
+c.appendChild(a);l.appendChild(c)})}
+function loadP(){db.collection('pannes').onSnapshot(function(s){
+pan=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}).filter(function(p){return p.statut!=='repare'}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+rp();render()},function(){})}
+var APP=location.origin+location.pathname,EQS={'Chauffeurs':'chauffeurs','Pompistes':'pompistes','Laboratoire':'laboratoire','Mécanique':'mecanique','Électricité':'electricite'};
+function hs(){var h=(location.hash||'').slice(1);for(var n in EQS)if(EQS[n]===h){fl=n;return}}
+function msg(n){
+var L=raw.filter(function(i){return eqs(i).indexOf(n)>-1}).sort(function(a,b){return (a.heure||'').localeCompare(b.heure||'')});
+var t='Programmation '+n+' — '+$('sub').textContent+'\n';
+if(!L.length)t+='\nAucun programme.\n';
+L.forEach(function(i){t+='\n'+(vw==='sem'?dfmt(i.date)+' · ':'')+(i.heure||'--:--')+' · '+typ(i)+'\n'+[i.client,i.titre].filter(Boolean).join(' — ');
+if(i.adresse)t+='\n📍 '+i.adresse;
+if(i.contact||i.tel)t+='\n📞 '+[i.contact,i.tel].filter(Boolean).join(' ');
+if(i.toupie)t+='\n🚛 '+i.toupie;
+t+='\n'});
+return t+'\nDétail : '+APP+'#'+EQS[n]}
+function send(n){var t=msg(n);
+function cp(){if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){say('Message copié : collez-le dans WhatsApp ou SMS.')},function(){say('Copie impossible.')})}
+if(navigator.share)navigator.share({text:t}).catch(function(e){if(!e||e.name!=='AbortError')cp()});else cp()}
+function rs(){var s=$('snd');if(!s)return;s.textContent='';EQ.forEach(function(n){
+var c=raw.filter(function(i){return eqs(i).indexOf(n)>-1}).length;
+var r=el('div','sr');r.appendChild(el('span','',EI[n]+' '+n+' ('+c+')'));
+var b=el('button','','Envoyer');b.onclick=function(){send(n)};r.appendChild(b);
+var w=el('a','','WhatsApp');w.href='https://wa.me/?text='+encodeURIComponent(msg(n));w.target='_blank';w.rel='noopener';r.appendChild(w);s.appendChild(r);
+mem.filter(function(m){return (m.equipes||[]).indexOf(n)>-1&&/^\+\d{6,15}$/.test(m.tel||'')}).forEach(function(m){
+var q=el('div','sr');q.style.marginLeft='14px';
+q.appendChild(el('span','',(sent[m.tel]?'✅ ':'')+(FI[m.fonction]||'👤')+' '+m.prenom+' '+m.nom+(m.fonction?' · '+m.fonction:'')));
+var t=encodeURIComponent(mmsg(m));
+var a1=el('a','','SMS');a1.href='sms:'+m.tel+'?&body='+t;q.appendChild(a1);
+var a2=el('a','','WhatsApp');a2.href='https://wa.me/'+m.tel.replace(/\D/g,'')+'?text='+t;a2.target='_blank';a2.rel='noopener';q.appendChild(a2);s.appendChild(q)})})}
+function pd(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function mon(s){var d=pd(s);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7)}
+function ad(d,n){return iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))}
+function rg(){var s=$('day').value;if(vw!=='sem')return [s,s];var m=mon(s);return [ad(m,0),ad(m,6)]}
+function dfmt(s){return pd(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
+function bwd(){var w=$('wd');if(!w)return;w.textContent='';var m=mon($('day').value),sel=(pd($('day').value).getDay()+6)%7;
+['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].forEach(function(n,k){var l=el('label');var c=document.createElement('input');c.type='checkbox';c.value=k;c.checked=k===sel;l.appendChild(c);l.appendChild(document.createTextNode(n+' '+new Date(m.getFullYear(),m.getMonth(),m.getDate()+k).getDate()));w.appendChild(l)})}
+function cnt(i){return mem.filter(function(m){return /^\+\d{6,15}$/.test(m.tel||'')&&mf2(i,m)}).length}
+function er(){eid=null;$('wdr').style.display='';$('wdr2').style.display='';$('fsb').textContent='Enregistrer';$('f').reset();tg();bwd()}
+function ed2(i){eid=i.id;var f=$('f');
+['heure','volume','client','adresse','contact','tel','beton','toupie','assigne','titre','notes'].forEach(function(k){if(f.elements[k])f.elements[k].value=i[k]==null?'':i[k]});
+f.elements['type'].value=typ(i);tg();
+[].forEach.call($('eqs').querySelectorAll('input'),function(x){x.checked=eqs(i).indexOf(x.value)>-1});
+$('wdr').style.display='none';$('wdr2').style.display='none';$('fsb').textContent='Enregistrer la modification';
+var d=$('adm').querySelector('details');d.open=true;d.scrollIntoView()}
+function nb(i,kind,old){var b=$('nt');b.textContent='';
+b.appendChild(el('div','cl',kind==='ann'?'❌ Programme annulé':kind==='res'?'↩️ Programme rétabli':'✏️ Programme modifié'));
+b.appendChild(el('div','row',mem.filter(function(m){return /^\+\d{6,15}$/.test(m.tel||'')&&(mf2(i,m)||(!!old&&mf2(old,m)))}).length+' personne(s) concernée(s), inscrite(s) avec un téléphone.'));
+var x=el('button','btn','📣 Informer maintenant');x.style.cssText='width:100%;margin-top:8px';x.onclick=function(){b.style.display='none';notify(i,kind,old)};
+var y=el('button','del','Plus tard');y.onclick=function(){b.style.display='none'};
+b.appendChild(x);b.appendChild(y);b.style.display='block';b.scrollIntoView()}
+function notify(i,kind,old){var k=kind||(i.statut==='annule'?'ann':'mod');
+Q=mem.filter(function(m){return /^\+\d{6,15}$/.test(m.tel||'')&&(mf2(i,m)||(!!old&&mf2(old,m)))});qi=0;
+if(!Q.length){say('Aucun membre inscrit concerné par ce programme.');return}
+qf=function(m){if(old&&!mf2(i,m))return '⚠️ CHANGEMENT — '+m.prenom+',\nvous n’êtes plus affecté(e) à ce programme :\n📅 '+dfmt(old.date)+fmt([old])+'\nTous les programmes : '+APP;return (k==='ann'?'❌ ANNULATION':k==='res'?'↩️ PROGRAMME RÉTABLI':'⚠️ CHANGEMENT')+' — '+m.prenom+',\n'+(k==='ann'?'ce programme est annulé :':k==='res'?'ce programme est maintenu :':'ce programme a été modifié :')+'\n📅 '+dfmt(i.date)+fmt([i])+'\nTous les programmes : '+APP};
+var d=$('dsn');d.open=true;$('qs').textContent='';showQ();d.scrollIntoView()}
+function mine(i){return mf2(i,me)}
+function mf2(i,me){if(!me)return false;
+var a=((i.assigne||i.chauffeur||'')+'').toLowerCase().trim();
+if(a){var p=(me.prenom||'').toLowerCase().trim(),n=(me.nom||'').toLowerCase().trim();return !!((p&&a.indexOf(p)>-1)||(n&&a.indexOf(n)>-1))}
+var q=eqs(i);return (me.equipes||[]).some(function(e){return q.indexOf(e)>-1})}
+function gate(){var wait=!!db&&(!ur||(!!uid&&!ld)),need=!!(db&&uid&&ld&&!me&&!skip),show=need||ed;
+$('reg').hidden=!show;$('app').hidden=wait||show;$('mp').hidden=!uid||show;bkv()}
+function bkv(){$('bk').hidden=!((ed&&me)||(!ed&&(fl||vw==='sem'||$('day').value!==iso(new Date())||document.querySelector('details[open]'))))}
+function tryP(){if(!db||!uid||pu)return;pu=1;
+db.doc('membres/'+uid).onSnapshot(function(s){ld=true;me=s.exists?s.data():null;
+render();
+gate()},function(){ld=true;gate()})}
+function tryM(){if(!db||!canEdit||mu)return;mu=1;
+db.collection('membres').onSnapshot(function(s){mem=s.docs.map(function(d){return d.data()}).sort(function(a,b){return (a.nom||'').localeCompare(b.nom||'')});rs()},function(){})}
+function eqs(i){return Array.isArray(i.equipes)?i.equipes:(i.service?[i.service]:[])}
+function typ(i){return i.type||((i.service||'Béton')==='Béton'?'Livraison béton':'Intervention interne')}
+function render(){
+if(fl&&EQ.indexOf(fl)<0)fl='';bkv();
+items=fl?raw.filter(function(i){return eqs(i).indexOf(fl)>-1}):raw;
+var ch=$('chips');ch.textContent='';
+[''].concat(EQ).forEach(function(n){var b=el('button','chip'+(n===fl?' on':''),n?EI[n]+' '+n:'Toutes les équipes');b.onclick=function(){fl=n;try{localStorage.setItem('fl',n)}catch(e){}try{location.hash=n?EQS[n]:''}catch(e){}render()};ch.appendChild(b)});
+if(fl){var sb=el('button','chip','📤 Partager');sb.onclick=function(){send(fl)};ch.appendChild(sb)}
+rs();
+var l=$('list');l.textContent='';
+var d=$('day').value.split('-');
+var dt=new Date(+d[0],+d[1]-1,+d[2]);
+$('sub').textContent=vw==='sem'?'Semaine du '+dfmt(ad(mon($('day').value),0))+' au '+dfmt(ad(mon($('day').value),6)):dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+var vol=0;items.forEach(function(i){vol+=+i.volume||0});
+var s=$('sum');s.textContent='';
+[[items.length,'programmes'],[vol,'m³ de béton']].forEach(function(a){var v=el('div');v.appendChild(el('b',0,a[0]));v.appendChild(document.createTextNode(a[1]));s.appendChild(v)});
+if(!items.length){var e=el('div','empty',vw==='sem'?'Aucun programme cette semaine.':'Aucun programme ce jour.');l.appendChild(e);return}
+items=items.slice().sort(function(a,b){return vw==='sem'?(a.date||'').localeCompare(b.date||'')||(a.heure||'').localeCompare(b.heure||''):(mine(b)?1:0)-(mine(a)?1:0)||(a.heure||'').localeCompare(b.heure||'')});
+if(vw!=='sem'&&me&&!items.some(mine)){l.appendChild(el('div','gh','⭐ Mon programme'));l.appendChild(el('div','empty','Rien de prévu pour vous ce jour.'))}
+var lastM=null,lastD=null;
+items.forEach(function(i){
+var im=!!(me&&mine(i));
+if(vw==='sem'){if(i.date!==lastD){lastD=i.date;l.appendChild(el('div','gh','📅 '+dfmt(i.date)))}}
+else if(me&&im!==lastM){lastM=im;l.appendChild(el('div','gh',im?'⭐ Mon programme':'Autres programmes'))}
+var c=el('div','card '+(i.statut||'a_venir')+(im?' mine':''));
+if(im)c.appendChild(el('div','mb','⭐ MON PROGRAMME'));
+var t=el('div','top');t.appendChild(el('div','time',i.heure||'--:--'));
+var b=el('button','st',LB[i.statut||'a_venir']);b.title='Changer le statut';
+b.onclick=function(){if(i.statut==='annule'&&!canEdit)return;var k=(ST.indexOf(i.statut||'a_venir')+1)%3;db.doc('programmes/'+i.id).update({statut:ST[k]}).catch(function(){say('Modification du statut non autorisée.')})};
+t.appendChild(b);c.appendChild(t);
+var sv=typ(i);
+c.appendChild(el('div','row',(TI[sv]||'📋')+' '+sv));
+c.appendChild(el('div','cl',(i.client?'🏢 ':'')+(i.client||i.titre||'')));
+if(i.client&&i.titre)c.appendChild(el('div','row','🎯 '+i.titre));
+if(i.adresse)c.appendChild(el('div','row','📍 '+i.adresse));
+var bt=sv==='Livraison béton'?[i.beton,(i.volume!=null&&i.volume!==''?i.volume+' m³':'')].filter(Boolean).join(' · '):'';
+if(bt)c.appendChild(el('div','row','🧱 '+bt));
+var tr=[i.toupie&&'Matériel : '+i.toupie,(i.assigne||i.chauffeur)&&'Assigné : '+(i.assigne||i.chauffeur)].filter(Boolean).join(' · ');
+if(tr)c.appendChild(el('div','row','👷 '+tr));
+var q=eqs(i).map(function(n){return (EI[n]||'')+' '+n}).join(' · ');
+if(q)c.appendChild(el('div','row','👥 Équipes : '+q));
+var mt=(i.toupie||'').toLowerCase().trim();
+if(mt&&pan.some(function(p){var e=(p.engin||'').toLowerCase();return e.indexOf(mt)>-1||mt.indexOf(e)>-1}))c.appendChild(el('div','row bad','⚠️ Matériel signalé en panne'));
+if(i.contact||i.tel)c.appendChild(el('div','row','👤 '+[i.contact,i.tel].filter(Boolean).join(' · ')));
+if(i.notes)c.appendChild(el('div','row','📝 '+i.notes));
+var a=el('div','act');
+if(i.tel&&/^[\d+ ().-]+$/.test(i.tel)){var p=el('a','p','📞 Appeler');p.href='tel:'+i.tel.replace(/[^\d+]/g,'');a.appendChild(p)}
+var m=el('a','','🗺️ Itinéraire');m.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(i.adresse||'');m.target='_blank';m.rel='noopener';if(i.adresse)a.appendChild(m);
+c.appendChild(a);
+if(canEdit){var eb=el('div','act');
+var b1=el('button','','✏️ Modifier');b1.onclick=function(){ed2(i)};
+var b2=el('button','',i.statut==='annule'?'↩️ Rétablir':'❌ Annuler');b2.onclick=function(){var s=i.statut==='annule'?'a_venir':'annule';db.doc('programmes/'+i.id).update({statut:s}).then(function(){nb(Object.assign({},i,{statut:s}),s==='annule'?'ann':'res')}).catch(function(){say('Modification non autorisée.')})};
+var b3=el('button','','📣 Informer');b3.onclick=function(){notify(i,i.statut==='annule'?'ann':'mod')};
+eb.appendChild(b1);eb.appendChild(b2);eb.appendChild(b3);c.appendChild(eb);
+var x=el('button','del','Supprimer');x.onclick=function(){if(x.dataset.s){db.doc('programmes/'+i.id).delete().then(function(){if(i.statut!=='annule')nb(i,'ann')}).catch(function(){say('Suppression non autorisée.')})}else{x.dataset.s=1;x.textContent='Confirmer la suppression'}};c.appendChild(x)}
+l.appendChild(c)})}
+function load(){
+bwd();
+if(unsub){unsub();unsub=null}
+if(!db){items=[];render();say('Connectez-vous pour voir les programmes.');return}
+var to=setTimeout(function(){say('Chargement lent… vérifiez votre connexion.')},10000);
+unsub=db.collection('programmes').where('date','>=',rg()[0]).where('date','<=',rg()[1]).onSnapshot(function(s){
+clearTimeout(to);say('');
+raw=s.docs.map(function(d){var o=d.data();return Object.assign({},o,{id:d.id})}).sort(function(a,b){return (a.heure||'').localeCompare(b.heure||'')});
+render()},function(){clearTimeout(to);say('Lecture impossible.')})}
+$('prev').onclick=function(){shift(vw==='sem'?-7:-1)};$('next').onclick=function(){shift(vw==='sem'?7:1)};
+$('today').onclick=function(){$('day').value=iso(new Date());load()};
+$('day').onchange=load;
+hs();window.addEventListener('hashchange',function(){hs();render()});
+$('day').value=iso(new Date());render();
+EQ.forEach(function(n){var l=el('label');var c=document.createElement('input');c.type='checkbox';c.value=n;l.appendChild(c);l.appendChild(document.createTextNode(EI[n]+' '+n));$('eqs').appendChild(l)});
+var sel=$('svc');TP.forEach(function(n){var o=document.createElement('option');o.value=o.textContent=n;sel.appendChild(o)});
+function tg(){var b=sel.value==='Livraison béton';document.querySelectorAll('.bt').forEach(function(e){e.style.display=b?'':'none'})}
+sel.onchange=tg;tg();
+$('f').onsubmit=function(e){e.preventDefault();
+if(!db)return;
+var o={date:$('day').value,statut:'a_venir'};
+new FormData($('f')).forEach(function(v,k){o[k]=v});
+o.volume=o.volume===''?'':+o.volume;
+o.equipes=[].map.call($('eqs').querySelectorAll('input:checked'),function(x){return x.value});
+if(eid){var id=eid;delete o.date;delete o.statut;delete o.rep;
+var it=raw.filter(function(r){return r.id===id})[0];
+db.doc('programmes/'+id).update(o).then(function(){er();say('Modification enregistrée.');nb(Object.assign({},it||{},o,{id:id}),'mod',it)}).catch(function(){say('Modification non autorisée.')});return}
+o.rep=+o.rep||1;var reps=o.rep;delete o.rep;
+var mo=mon($('day').value),ds=[];
+[].forEach.call($('wd').querySelectorAll('input:checked'),function(x){for(var w=0;w<reps;w++)ds.push(ad(mo,+x.value+7*w))});
+if(!ds.length){say('Cochez au moins un jour.');return}
+Promise.all(ds.map(function(d){return db.collection('programmes').add(Object.assign({},o,{date:d}))})).then(function(){$('f').reset();tg();bwd();say(ds.length+' programme(s) ajouté(s).')}).catch(function(){say('Ajout non autorisé.')})};
+$('pf').onsubmit=function(e){e.preventDefault();if(!db)return;
+var o={statut:'panne',ts:Date.now()};new FormData($('pf')).forEach(function(v,k){o[k]=v});
+db.collection('pannes').add(o).then(function(){$('pf').reset();say('Panne signalée.')}).catch(function(){say('Signalement non autorisé (accès en lecture seule).')})};
+EQ.forEach(function(n){var l=el('label');var c=document.createElement('input');c.type='checkbox';c.value=n;l.appendChild(c);l.appendChild(el('span','em',EI[n]));l.appendChild(el('span','',n));$('req').appendChild(l)});
+var FI={'Chauffeur toupie':'🚛','Conducteur pompe':'🏗️','Laborantin':'🧪','Mécanicien':'🔧','Électricien':'⚡','Chef d’équipe':'👷','Dispatcher':'📋'},FN=Object.keys(FI);
+var pend='';
+function bf(){var cur=$('rfn').querySelector('input:checked'),v=cur&&cur.value;if(pend&&FI[pend]){v=pend;pend=''}
+$('rfn').textContent='';
+Object.keys(FI).forEach(function(n){var l=el('label');var c=document.createElement('input');c.type='radio';c.name='fn';c.value=n;c.checked=n===v;l.appendChild(c);l.appendChild(el('span','em',FI[n]));l.appendChild(el('span','',n));$('rfn').appendChild(l)})}
+bf();
+[['wa','💬','WhatsApp'],['sms','✉️','SMS']].forEach(function(o){var l=el('label');var c=document.createElement('input');c.type='radio';c.name='cn';c.value=o[0];c.checked=o[0]==='wa';l.appendChild(c);l.appendChild(el('span','em',o[1]));l.appendChild(el('span','',o[2]));$('rcn').appendChild(l)});
+$('mp').onclick=function(){ed=true;if(me){var f=$('rf');f.prenom.value=me.prenom||'';f.nom.value=me.nom||'';f.tel.value=me.tel||'';[].forEach.call($('rfn').querySelectorAll('input'),function(x){x.checked=x.value===me.fonction});[].forEach.call($('rcn').querySelectorAll('input'),function(x){x.checked=x.value===(me.canal||'wa')});[].forEach.call($('req').querySelectorAll('input'),function(x){x.checked=(me.equipes||[]).indexOf(x.value)>-1})}gate()};
+$('rf').onsubmit=function(e){e.preventDefault();
+if(!db||!uid){say('Connexion requise pour s’inscrire.');return}
+var f=$('rf'),tel=f.tel.value.replace(/[^\d+]/g,'');
+if(tel.indexOf('00')===0)tel='+'+tel.slice(2);
+if(/^\d{9}$/.test(tel))tel='+221'+tel;else if(/^221\d{9}$/.test(tel))tel='+'+tel;
+if(!/^\+221\d{9}$/.test(tel)){say('Téléphone : l’indicatif +221 est obligatoire, ex : +221771234567.');return}
+var eq=[].map.call($('req').querySelectorAll('input:checked'),function(x){return x.value});
+if(!eq.length){say('Choisissez au moins une équipe / un métier.');return}
+var fnn=$('rfn').querySelector('input:checked');if(!fnn){say('Choisissez votre fonction.');return}
+var cn=$('rcn').querySelector('input:checked');if(!cn){say('Choisissez SMS ou WhatsApp.');return}
+db.doc('membres/'+uid).set({prenom:f.prenom.value.trim(),nom:f.nom.value.trim(),tel:tel,fonction:fnn.value,canal:cn.value,equipes:eq,ts:Date.now()}).then(function(){ed=false;say('Profil enregistré.');gate()}).catch(function(){skip=true;ed=false;say('Inscription impossible (accès en lecture seule) : planning ouvert sans profil.');gate()})};
+['🚜','🧰','🔩','🧯','📞','🧱','⛑️','🛠️','🚧','🏭','📦','🧹','🚗','🛡️','🔥','📏','💼','🧑‍🍳'].forEach(function(e){var l=el('label');var c=document.createElement('input');c.type='radio';c.name='ae';c.value=e;l.appendChild(c);l.appendChild(document.createTextNode(e));$('afe').appendChild(l)});
+var KW=[['grut','🏗️'],['pompiste','⛽'],['pompe','🏗️'],['macon','🧱'],['briqu','🧱'],['carrel','🧱'],['coffr','🧱'],['ferrai','🔩'],['ferrail','🔩'],['soud','🔥'],['plomb','🚰'],['peintr','🎨'],['topogr','📏'],['geometr','📏'],['ingenieur','🎓'],['chef','👷'],['conducteur','🚜'],['cariste','🚜'],['engin','🚜'],['pelle','🚜'],['chauffeur','🚛'],['livreur','🚚'],['magasin','📦'],['logisti','📦'],['stock','📦'],['gardien','🛡️'],['securit','🛡️'],['vigile','🛡️'],['comptab','🧾'],['caiss','💵'],['secretaire','📞'],['standard','📞'],['accueil','📞'],['commerc','💼'],['vente','💼'],['direct','👔'],['gerant','👔'],['ressources','👥'],['entretien','🧹'],['nettoy','🧹'],['lave','🚿'],['peseur','⚖️'],['bascule','⚖️'],['labo','🧪'],['electr','⚡'],['mecan','🔧']];
+function stk(n){var s=n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');for(var i=0;i<KW.length;i++)if(s.indexOf(KW[i][0])>-1)return KW[i][1];return '🛠️'}
+$('afb').onclick=function(){$('afp').hidden=!$('afp').hidden};
+$('afs').onclick=function(){var n=$('afn').value.trim().slice(0,30),e=stk(n);
+if(!n){say('Écrivez le nom de la fonction.');return}
+if(Object.prototype.hasOwnProperty.call(FI,n)){say('Cette fonction existe déjà.');return}
+if(!db){say('Connexion requise.');return}
+pend=n;
+db.collection('fonctions').add({nom:n,emoji:e}).then(function(){$('afn').value='';$('afp').hidden=true;say('Fonction ajoutée.')}).catch(function(){pend='';say('Ajout non autorisé (accès en lecture seule).')})};
+function lf(){db.collection('fonctions').onSnapshot(function(s){s.docs.forEach(function(d){var o=d.data();if(o&&o.nom&&o.emoji)FI[String(o.nom).slice(0,30)]=String(o.emoji).slice(0,8)});bf();rs()},function(){})}
+$('bk').onclick=function(){
+if(ed&&me){ed=false;gate();return}
+var o=document.querySelectorAll('details[open]');
+if(o.length){[].forEach.call(o,function(d){d.open=false});er();bkv();return}
+if(fl){fl='';try{localStorage.setItem('fl','')}catch(e){}try{location.hash=''}catch(e){}render();return}
+if(vw==='sem'){$('vj').onclick();return}
+$('day').value=iso(new Date());load()};
+document.addEventListener('toggle',bkv,true);
+var Q=[],qi=0,qc='auto',qf=null,eid=null,sent={};
+function fmt(L){return L.map(function(i){var t='\n'+(vw==='sem'?dfmt(i.date)+' · ':'')+(i.heure||'--:--')+' · '+typ(i)+'\n'+[i.client,i.titre].filter(Boolean).join(' — ');if(i.adresse)t+='\n📍 '+i.adresse;if(i.contact||i.tel)t+='\n📞 '+[i.contact,i.tel].filter(Boolean).join(' ');if(i.toupie)t+='\n🚛 '+i.toupie;return t+'\n'}).join('')}
+function mmsg(m){var L=raw.filter(function(i){return mf2(i,m)&&i.statut!=='annule'}).sort(function(a,b){return (a.heure||'').localeCompare(b.heure||'')});
+return 'Bonjour '+m.prenom+', voici votre programmation — '+$('sub').textContent+'\n'+(L.length?fmt(L):'\nRien de prévu pour vous.\n')+'\nTous les programmes : '+APP}
+function qlist(){var seen={};return mem.filter(function(m){if(!/^\+\d{6,15}$/.test(m.tel||'')||seen[m.tel])return false;seen[m.tel]=1;return raw.some(function(i){return mf2(i,m)})})}
+function showQ(){var a=$('qa'),s=$('qs');
+if(qi>=Q.length){a.style.display='none';s.textContent=Q.length?'✅ Tous les messages ont été envoyés ('+Q.length+').':'';return}
+var m=Q[qi],t=encodeURIComponent((qf||mmsg)(m)),ch=qc==='auto'?(m.canal||'wa'):qc;
+a.href=ch==='sms'?'sms:'+m.tel+'?&body='+t:'https://wa.me/'+m.tel.replace(/\D/g,'')+'?text='+t;
+if(ch==='sms')a.removeAttribute('target');else a.target='_blank';
+a.textContent=(ch==='sms'?'✉️ SMS · ':'💬 WhatsApp · ')+'Envoyer à '+m.prenom+' '+m.nom+' ▶ ('+(qi+1)+'/'+Q.length+')';
+a.style.display='flex';s.textContent='Touchez le bouton, envoyez le message, puis revenez ici : le suivant s’affiche.'}
+$('qgo').onclick=function(){qf=null;Q=qlist();qi=0;if(!Q.length){say('Aucun membre inscrit n’a de programme ce jour.');return}showQ()};
+$('qa').onclick=function(){var m=Q[qi];if(m)sent[m.tel]=1;setTimeout(function(){qi++;showQ();rs()},600)};
+function qch(c){qc=c;$('qd').className='chip'+(c==='auto'?' on':'');$('qw').className='chip'+(c==='wa'?' on':'');$('qm').className='chip'+(c==='sms'?' on':'');Q=[];$('qa').style.display='none';$('qs').textContent=''}
+$('qd').onclick=function(){qch('auto')};$('qw').onclick=function(){qch('wa')};$('qm').onclick=function(){qch('sms')};
+$('vj').onclick=function(){vw='jour';$('vj').className='chip on';$('vs').className='chip';load()};
+$('vs').onclick=function(){vw='sem';$('vs').className='chip on';$('vj').className='chip';load()};
+if(window.claude&&claude.use){
+claude.use('db').then(function(d){db=d;load();loadP();tryP();tryM();lf();gate()});
+claude.use('user').then(function(u){if(!u){ur=true;gate();return}
+if(u.canEdit)u.canEdit().then(function(v){canEdit=!!v;$('adm').hidden=!canEdit;tryM();gate();render()});
+if(u.id)Promise.resolve(u.id()).then(function(x){uid=x;ur=true;tryP();gate()},function(){ur=true;gate()});else{ur=true;gate()}});
+}else{load()}
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},rec=null,file=null;
+$('aurec').onclick=function(){
+if(rec){rec.stop();return}
+if(!navigator.mediaDevices||!window.MediaRecorder){$('aumsg').textContent='Enregistrement non disponible sur ce navigateur.';return}
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(flux){
+var mp4=MediaRecorder.isTypeSupported('audio/mp4'),parts=[];
+rec=new MediaRecorder(flux,{mimeType:mp4?'audio/mp4':'audio/webm',audioBitsPerSecond:24000});
+rec.ondataavailable=function(e){parts.push(e.data)};
+rec.onstop=function(){
+flux.getTracks().forEach(function(t){t.stop()});rec=null;
+var type=mp4?'audio/mp4':'audio/webm';
+file=new File(parts,'message.'+(mp4?'m4a':'webm'),{type:type});
+$('auplay').src=URL.createObjectURL(file);$('auplay').hidden=$('ausend').hidden=$('aupub').hidden=false;
+$('aurec').textContent='🎤 Recommencer'};
+rec.start();var r=rec;setTimeout(function(){if(rec===r)r.stop()},60000);
+$('aurec').textContent='⏹️ Arrêter';$('auplay').hidden=$('ausend').hidden=$('aupub').hidden=true;
+}).catch(function(){$('aumsg').textContent='Autorisez le micro dans les réglages du navigateur.'})};
+function telecharger(){var a=document.createElement('a');a.href=$('auplay').src;a.download=file.name;a.click();
+$('aumsg').textContent='Audio téléchargé : joignez-le dans WhatsApp.'}
+$('ausend').onclick=function(){
+if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(function(e){if(e.name!=='AbortError')telecharger()});
+else telecharger()};
+if(!window.claude)return;
+window.claude.use('db').then(function(db){return window.claude.use('user').then(function(u){
+var moi=[],chef=false,docs=[];
+function dire(t){$('aumsg').textContent=t}
+function liste(){var l=$('aulist');l.textContent='';
+var vus=docs.filter(function(d){var e=d.data().equipe;return chef||!e||moi.indexOf(e)>-1});
+$('auins').textContent='📻 Messages vocaux ('+vus.length+')';
+if(!vus.length)l.textContent='Aucun message.';
+vus.forEach(function(d){var o=d.data(),c=document.createElement('div'),t=document.createElement('div'),a=document.createElement('audio');
+c.className='card';t.className='row';
+t.textContent=new Date(o.ts).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+(o.equipe||'Tout le personnel');
+a.controls=true;a.style.width='100%';if(String(o.data).indexOf('data:audio/')===0)a.src=o.data;
+c.appendChild(t);c.appendChild(a);
+if(chef){var x=document.createElement('button');x.className='del';x.textContent='Supprimer';x.onclick=function(){d.ref.delete()};c.appendChild(x)}
+l.appendChild(c)})}
+u.canEdit().then(function(v){chef=v;liste()});
+db.doc('membres/'+u.id()).onSnapshot(function(m){moi=m.exists?m.data().equipes||[]:[];liste()});
+db.collection('audios').orderBy('ts','desc').limit(10).onSnapshot(function(q){docs=q.docs;liste()},function(){$('aulist').textContent='Lecture impossible : vérifiez les règles Firebase.'});
+$('aupub').onclick=function(){if(!file)return;var f=new FileReader();
+f.onload=function(){if(f.result.length>900000){dire('Message trop long.');return}
+dire('Publication…');
+db.collection('audios').add({data:f.result,equipe:$('aueq').value,ts:Date.now()}).then(function(){dire('✅ Message publié dans l’application.');$('aupub').hidden=true}).catch(function(){dire('Publication non autorisée.')})};
+f.readAsDataURL(file)};
+})});
+})();
+</script>
+</body>
+</html>
